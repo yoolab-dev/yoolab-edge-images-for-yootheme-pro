@@ -10,12 +10,12 @@ caches and CDNs. With this plugin the browser asks Cloudflare for
 `/cdn-cgi/image/width=768,height=480,fit=cover,format=webp,quality=85,onerror=redirect/<original>`
 and the server never generates a variant. Research: `../docs/research/2026-12-11-edge-images.md`.
 
-## Status — 0.3.1 (2026-12-11)
+## Status — 0.4.0 (2026-12-28)
 
 | Scope | State |
 |---|---|
 | Transform mode (Cloudflare Image Transformations) | ✅ |
-| Setting in the YOOtheme customizer: Settings → Advanced → **Edge Images** = Off / Test / On / Cache | ✅ |
+| Setting in the YOOtheme customizer: Settings → Advanced → **Edge Images** = Off / Test / On / Cache / R2 | ✅ |
 | Guards: `onerror=redirect`, originals that Cloudflare cannot read stay with YOOtheme, origin fallback | ✅ |
 | WordPress + Joomla packages (`bin/build.sh`) | ✅ |
 | Zone check shown under the setting (M1) | ✅ — real zone answer verified 2026-12-11 (lvl99.pro): `200 application/json` `{"width":1,"height":1,"original":{…}}` → "OK" |
@@ -26,7 +26,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Freeing disk space: YOOtheme's own Clear Cache, verified with transform mode On | ✅ documented |
 | WordPress Plugin Check (official, 2.2.0): no errors; WordPress.org `readme.txt` (0.3.0) | ✅ |
 | Replaced images get new URLs in transform mode (`?v=` source version, 0.3.1) | ✅ local + live Cloudflare |
-| R2 mode | not released yet; tested against a real bucket on WordPress and Joomla, 2026-12-27 (`dev/r2-live-test.sh`) |
+| R2 mode (0.4.0) | ✅ real bucket on WordPress and Joomla, 2026-12-27 (`dev/r2-live-test.sh`) |
 
 ## How it works
 
@@ -151,6 +151,49 @@ from the server. Give `/yootheme/cache/` the same long lifetime there, e.g.:
 - Cloudflare: a Cache Rule for `http.request.uri.path contains "/yootheme/cache/"` with Edge TTL
   and Browser TTL overridden to 1 year (status 200 only).
 
+## R2 mode
+
+Cache mode plus a copy of every variant in a Cloudflare R2 bucket (object storage without egress
+fees). Once a variant is uploaded, pages link the bucket's own domain and your server no longer
+delivers it. The site itself does not have to be behind Cloudflare.
+
+**Set up**
+
+1. Cloudflare → R2: create a bucket and connect a custom domain to it (Settings → Custom Domains).
+   Use a bucket of its own.
+2. R2 → Manage API tokens: create an **Object Read & Write** token limited to that bucket.
+3. Give the plugin the settings. The first non-empty source wins: constant (WordPress), environment
+   variable, plugin options (Joomla: System → Plugins → System - Yoolab Edge Images for YOOtheme Pro).
+
+   ```php
+   // wp-config.php
+   define('EDGE_IMAGES_R2_ACCOUNT_ID', '…');
+   define('EDGE_IMAGES_R2_ACCESS_KEY_ID', '…');
+   define('EDGE_IMAGES_R2_SECRET_ACCESS_KEY', '…');
+   define('EDGE_IMAGES_R2_BUCKET', 'my-images');
+   define('EDGE_IMAGES_R2_PUBLIC_URL', 'https://img.example.com');
+   // define('EDGE_IMAGES_R2_PREFIX', 'yootheme-cache'); // optional folder in the bucket
+   ```
+
+   On Joomla prefer environment variables: plugin options are stored in the database unencrypted.
+4. Choose **R2** under Settings → Advanced → Edge Images. The status under the setting uploads a small
+   test file, reads it back from the public domain, and shows the error if that fails.
+
+**How it behaves**
+
+- YOOtheme still generates each variant once. It is uploaded after that response, or after a page
+  view that shows it, up to 10 files per request; until then the page uses the local URL.
+- A failed upload keeps the local URLs, pauses uploads for 5 minutes and logs `r2_upload_failed`.
+- PHP-FPM and LiteSpeed upload after the visitor has the page. Under Apache's mod_php the connection
+  stays open meanwhile, up to about 18 seconds in the worst case.
+
+**Limits**
+
+- The plugin remembers what it uploaded and does not check it again. **Do not delete objects from the
+  bucket while R2 mode is on**: pages would link missing images. If that happened, change
+  `EDGE_IMAGES_R2_PREFIX`: everything is uploaded again under the new folder.
+- Variants of replaced or removed images stay in the bucket; the local copies are kept too.
+
 ## Requirements
 
 - YOOtheme Pro **5.0.60 or later** (tested on 5.0.60). Below it the plugin stays inactive and images
@@ -159,9 +202,16 @@ from the server. Give `/yootheme/cache/` the same long lifetime there, e.g.:
 - PHP 8.3+, WordPress 6.4+ or Joomla 5.4/6.
 - Test/On: the site proxied by Cloudflare with **Images → Transformations → Enable for zone**.
   Free plan: 5,000 unique transformations/month (format/quality do not count), then $0.50/1,000.
+- Cache/R2: WordPress permalinks, or Joomla SEF URLs with URL rewriting.
 - With **Test** mode: requests that carry `X-Edge-Images` get `Cache-Control: private, no-store`
   and `Vary: X-Edge-Images`, so a page cache or CDN that honours them never stores that version.
   Exclude the header in caches that ignore origin headers.
+
+## Removing the plugin
+
+Images go back to YOOtheme's own URLs at once. Left behind on purpose: the `edge_images` value in
+YOOtheme's theme configuration, the small `edge-images/` folder next to YOOtheme's image cache (quota
+estimate and upload list; safe to delete) and, in R2 mode, the objects in your bucket.
 
 ## Develop
 

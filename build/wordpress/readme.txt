@@ -19,6 +19,7 @@ Edge Images adds one setting to the YOOtheme customizer (Settings → Advanced �
 * **On** — every resized image is served by [Cloudflare Image Transformations](https://developers.cloudflare.com/images/transform-images/). Your server only serves the originals; nothing is generated or stored locally.
 * **Test** — the same, but only for requests that carry an `X-Edge-Images` header, so you can compare on the live site before switching.
 * **Cache** — no Cloudflare feature needed: YOOtheme still generates each image once, but its URL becomes stable and is sent with a one-year `immutable` cache header, so any CDN or page cache can keep it.
+* **R2** — Cache mode, plus a copy of each resized image in your own Cloudflare R2 bucket, served from the bucket's domain.
 * **Off** — YOOtheme's default behaviour.
 
 Safety nets:
@@ -41,7 +42,8 @@ Source code, issues and a Joomla version: https://github.com/yoolab-dev/yoolab-e
 2. Open the YOOtheme customizer → Settings → Advanced → Edge Images.
 3. Read the zone check under the setting. If it says "OK", choose **Test**, compare a few pages with a browser extension that sends the `X-Edge-Images: 1` header, then choose **On**.
 4. Without Cloudflare Image Transformations, choose **Cache** (needs pretty permalinks).
-5. Optional: once **On** works, YOOtheme's own "Clear Cache" button removes the old resized copies; they are not generated again.
+5. For **R2**, add the `EDGE_IMAGES_R2_*` constants to `wp-config.php` first; the steps and limits are in the README on GitHub: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro#r2-mode
+6. Optional: once **On** works, YOOtheme's own "Clear Cache" button removes the old resized copies; they are not generated again.
 
 == Frequently Asked Questions ==
 
@@ -63,10 +65,11 @@ No. The customizer preview always shows YOOtheme's own output.
 
 == External services ==
 
-This plugin relies on Cloudflare, Inc. when the **On** or **Test** mode is selected.
+This plugin relies on Cloudflare, Inc. when the **On**, **Test** or **R2** mode is selected.
 
 * **Image Transformations.** Image URLs in your pages point to `/cdn-cgi/image/…` on your own domain. Visitors' browsers request them from Cloudflare, which fetches the original image from your site and returns the resized copy. Cloudflare receives the visitor's request (as for any page on a Cloudflare-proxied site) and the image path. Nothing is sent when the mode is Off or Cache.
 * **Zone check.** When the YOOtheme customizer opens, your server requests one 1×1 transformation of YOOtheme's placeholder image from your own domain, to check that Image Transformations is enabled. No personal data is sent.
+* **R2 storage (R2 mode only).** Your server uploads YOOtheme's resized images, and a small test file when the customizer opens, to the R2 bucket you configured (`<account>.r2.cloudflarestorage.com`), signed with your own key. Visitors' browsers then load those images from the bucket's domain, so Cloudflare receives those requests. Nothing is uploaded in the other modes.
 
 Cloudflare terms: https://www.cloudflare.com/website-terms/ · privacy policy: https://www.cloudflare.com/privacypolicy/
 
@@ -78,6 +81,12 @@ New name and folder. Coming from 0.3.1 or older (GitHub): install and activate t
 == Changelog ==
 
 The full changelog is in CHANGELOG.md on GitHub: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro/blob/main/CHANGELOG.md
+
+= 0.4.0 =
+* New name: Yoolab Edge Images for YOOtheme Pro, with a new plugin folder (see the upgrade notice).
+* New R2 mode, off by default: copies the resized images to your Cloudflare R2 bucket and serves them from its domain.
+* Requires YOOtheme Pro 5.0.60 (security fixes in YOOtheme); below it the plugin stays inactive.
+* Requires PHP 8.3.
 
 = 0.3.1 =
 * Fix: an image replaced under the same file name now gets new Cloudflare URLs at once, instead of showing the old version until the cache expires.

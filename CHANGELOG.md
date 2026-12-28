@@ -4,16 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] — 2026-12-28
+
+New name, an optional R2 mode, and YOOtheme Pro 5.0.60 as the minimum. Tested with YOOtheme Pro
+5.0.60 on WordPress 7.2 and Joomla 6.2.2, including the upgrade from 0.3.1.
 
 ### Added
 
-- R2 mode (in progress, not released): cache mode plus a copy of each YOOtheme image variant in
-  a Cloudflare R2 bucket, served from the bucket's custom domain once uploaded. Credentials come
-  from `EDGE_IMAGES_R2_*` constants or environment variables (WordPress) or the plugin's options
-  (Joomla), never from the theme configuration. Uploads run after the response, a few per request,
-  and pause for five minutes after a failure. Signed with AWS Signature V4, no SDK.
-
+- **R2 mode** (off by default): cache mode plus a copy of each resized image in your Cloudflare R2
+  bucket, served from the bucket's domain once uploaded. Credentials come from `EDGE_IMAGES_R2_*`
+  constants (WordPress), environment variables or the plugin's options (Joomla), never from the
+  theme configuration. Uploads run after the response, a few per request, and pause for five
+  minutes after a failure. Tested against a real bucket on both CMSs. Setup and limits: README.
 - Joomla shows new versions under System → Update → Extensions. Sites on 0.3.1 or older have to
   install the next version by hand once.
 
