@@ -39,7 +39,7 @@ services:
   wordpress:
     cpuset: "0-7"
     pull_policy: never
-    image: wordpress@sha256:c81b13da3c29dd72bc8d54f989239b1d6c39b8bcf9901c3de08b0f159bdc973e
+    image: wordpress:7.2.0-php8.4-apache@sha256:c81b13da3c29dd72bc8d54f989239b1d6c39b8bcf9901c3de08b0f159bdc973e
     depends_on: { wp-db: { condition: service_healthy } }
     ports: ["127.0.0.1:8462:80"]
     environment: *wp-env

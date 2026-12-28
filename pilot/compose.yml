@@ -41,7 +41,7 @@ services:
 
   app:
     <<: *hard
-    image: wordpress@sha256:c81b13da3c29dd72bc8d54f989239b1d6c39b8bcf9901c3de08b0f159bdc973e
+    image: wordpress:7.2.0-php8.4-apache@sha256:c81b13da3c29dd72bc8d54f989239b1d6c39b8bcf9901c3de08b0f159bdc973e
     mem_limit: 2g
     depends_on: { db: { condition: service_healthy } }
     environment: *env
