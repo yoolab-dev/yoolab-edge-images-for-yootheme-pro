@@ -4,6 +4,39 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-12-28
+
+New name, an optional R2 mode, and YOOtheme Pro 5.0.60 as the minimum. Tested with YOOtheme Pro
+5.0.60 on WordPress 7.2 and Joomla 6.2.2, including the upgrade from 0.3.1.
+
+### Added
+
+- **R2 mode** (off by default): cache mode plus a copy of each resized image in your Cloudflare R2
+  bucket, served from the bucket's domain once uploaded. Credentials come from `EDGE_IMAGES_R2_*`
+  constants (WordPress), environment variables or the plugin's options (Joomla), never from the
+  theme configuration. Uploads run after the response, a few per request, and pause for five
+  minutes after a failure. Tested against a real bucket on both CMSs. Setup and limits: README.
+- Joomla shows new versions under System → Update → Extensions. Sites on 0.3.1 or older have to
+  install the next version by hand once.
+
+### Changed
+
+- **New name: Yoolab Edge Images for YOOtheme Pro** (was Edge Images for YOOtheme Pro). The
+  repository, the release files and the Joomla update feed start with
+  `yoolab-edge-images-for-yootheme-pro`. Settings, `EDGE_IMAGES_R2_*` names and the `X-Edge-Images`
+  header do not change.
+  - WordPress: the plugin folder and text domain are now `yoolab-edge-images-for-yootheme-pro`, so
+    WordPress sees 0.3.1 and older as another plugin. Install and activate the new copy, then
+    deactivate and delete the older one; the new copy waits while the older one is active.
+  - Joomla: same element (`edgeimages`), so the new version installs over the old one.
+- **Requires YOOtheme Pro 5.0.60 or later.** Older versions have critical security holes, one of
+  them in the image handler this plugin builds on (CVE-2026-102785, CVE-2026-154967). Below 5.0.60
+  the plugin stays inactive and images keep YOOtheme's own URLs. A notice in the WordPress admin
+  and a text under the setting (both CMSs) say why.
+- **Requires PHP 8.3 or newer** (was 8.1). PHP 8.1 is out of support and 8.2 ends on 2026-12-31. WordPress refuses to activate the plugin on older PHP (`Requires PHP`); on Joomla the installer now refuses to install or update it there.
+- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+  Joomla manifest, which showed no author before.
+
 ## [0.3.1] — 2026-12-11
 
 ### Fixed
