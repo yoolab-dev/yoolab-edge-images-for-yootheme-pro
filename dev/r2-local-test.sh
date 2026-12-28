@@ -13,7 +13,7 @@
 # stack (ports 8462/8463); created fresh and removed on exit (KEEP=1 leaves it running).
 #
 # Usage: bin/build.sh && dev/r2-local-test.sh
-set -euo pipefail
+set -Eeuo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 compose=(docker compose -f "$root/dev/clean-install/compose.yml")
@@ -45,6 +45,9 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
+# Docker and wp-cli output is hidden: say where the script stopped. Line number only, never a value.
+exec 3>&1 # the failing command may have its own output redirected
+trap 'log error "aborted rc=$? lines=$LINENO,${BASH_LINENO[*]}" >&3' ERR
 
 log start "version=$version"
 taskset -c 0-7 "${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
@@ -104,7 +107,8 @@ run_scenario() {
 
 # --- WordPress --------------------------------------------------------------------------------
 wp() { "${compose[@]}" run --rm -T wp-cli wp "$@" 2>/dev/null; }
-for _ in $(seq 1 60); do wp core version >/dev/null && break; sleep 2; done
+# The image copies the WordPress files first and writes wp-config.php last: wait for both.
+for _ in $(seq 1 60); do wp core version >/dev/null && wp config path >/dev/null && break; sleep 2; done
 wp core install --url=http://localhost:8462 --title="Edge Images R2" --admin_user=admin \
     --admin_password=clean-local-123 --admin_email=admin@example.test --skip-email >/dev/null
 wp theme install /pkg/yootheme.zip --activate >/dev/null

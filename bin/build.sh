@@ -11,6 +11,8 @@
 set -euo pipefail
 # zip stores local time: pin the zone so every machine writes the same bytes.
 export TZ=UTC
+# Same file modes in the zips (and readable zips) whatever the umask of the shell that builds.
+umask 022
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-all}"

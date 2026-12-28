@@ -10,7 +10,7 @@
 # Deviation from production: no Cloudflare in front of the site itself.
 #
 # Usage: bin/build.sh && dev/r2-live-test.sh
-set -euo pipefail
+set -Eeuo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 compose=(docker compose -f "$root/dev/clean-install/compose.yml")
@@ -63,6 +63,9 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
+# Docker and wp-cli output is hidden: say where the script stopped. Line number only, never a value.
+exec 3>&1 # the failing command may have its own output redirected
+trap 'log error "aborted rc=$? lines=$LINENO,${BASH_LINENO[*]}" >&3' ERR
 
 log start "version=$version prefix=$prefix_r2"
 taskset -c 0-7 "${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
@@ -96,7 +99,8 @@ scenario() {
 }
 
 # --- WordPress: constants -----------------------------------------------------------------------
-for _ in $(seq 1 60); do wp core version >/dev/null && break; sleep 2; done
+# The image copies the WordPress files first and writes wp-config.php last: wait for both.
+for _ in $(seq 1 60); do wp core version >/dev/null && wp config path >/dev/null && break; sleep 2; done
 wp core install --url=http://localhost:8462 --title="Edge Images R2 live" --admin_user=admin \
     --admin_password=clean-local-123 --admin_email=admin@example.test --skip-email >/dev/null
 wp theme install /pkg/yootheme.zip --activate >/dev/null
@@ -160,6 +164,7 @@ check "No PHP errors from the plugin" "$([[ -z $errors ]] && echo 1 || echo 0)" 
 secret="$(sed -n 's/^EDGE_IMAGES_R2_SECRET_ACCESS_KEY=//p' <<<"$creds" | tr -d "\"' ")"
 check "No secret in the logs" "$([[ -n $secret ]] && ! grep -qF -- "$secret" <<<"$logs" && echo 1 || echo 0)" ""
 check "No upload failures logged" "$([[ $(count '"event":"r2_upload_failed"' "$logs") == 0 ]] && echo 1 || echo 0)" ""
+{ grep -oE '\{[^{}]*"event":"r2_upload_failed"[^{}]*\}' <<<"$logs" || true; } | head -3 | while read -r line; do log detail "$line"; done
 
 log finished "overall_rc=$rc"
 exit "$rc"

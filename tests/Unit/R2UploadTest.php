@@ -128,8 +128,8 @@ it('uploads local variants once, with their type and an immutable Cache-Control'
         ->and($log)->toHaveCount(1)
         ->and($log[0]['method'])->toBe('PUT')
         ->and($log[0]['url'])->toBe('https://' . EDGE_R2_ACCOUNT . '.r2.cloudflarestorage.com/edge-test/yootheme-cache/c6/a-c6d9.webp')
-        ->and($log[0]['headers']['content-type'])->toBe('image/webp')
-        ->and($log[0]['headers']['cache-control'])->toBe(CacheHeaders::VALUE)
+        ->and($log[0]['headers']['Content-Type'])->toBe('image/webp')
+        ->and($log[0]['headers']['Cache-Control'])->toBe(CacheHeaders::VALUE)
         ->and($log[0]['body'])->toBe('RIFFwebp')
         ->and($index->has('c6/a-c6d9.webp'))->toBeTrue();
 });

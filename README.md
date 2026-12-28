@@ -26,7 +26,7 @@ and the server never generates a variant. Research: `../docs/research/2026-12-11
 | Freeing disk space: YOOtheme's own Clear Cache, verified with transform mode On | ✅ documented |
 | WordPress Plugin Check (official, 2.2.0): no errors; WordPress.org `readme.txt` (0.3.0) | ✅ |
 | Replaced images get new URLs in transform mode (`?v=` source version, 0.3.1) | ✅ local + live Cloudflare |
-| R2 mode | in development, tested only against a fake R2 (purge not needed: see the source version above) |
+| R2 mode | not released yet; tested against a real bucket on WordPress and Joomla, 2026-12-27 (`dev/r2-live-test.sh`) |
 
 ## How it works
 

@@ -41,7 +41,9 @@ final class Client
     /** @return array{status: int, type: string, body: string, error: string} */
     public function put(string $key, string $body, string $contentType, string $cacheControl): array
     {
-        return $this->send('PUT', $key, ['content-type' => $contentType, 'cache-control' => $cacheControl], $body);
+        // Exact "Content-Type" casing: Joomla's HTTP client looks it up case-sensitively and otherwise
+        // adds a second, form-encoded one, which breaks the signature (R2 answers 403).
+        return $this->send('PUT', $key, ['Content-Type' => $contentType, 'Cache-Control' => $cacheControl], $body);
     }
 
     /** @return array{status: int, type: string, body: string, error: string} */

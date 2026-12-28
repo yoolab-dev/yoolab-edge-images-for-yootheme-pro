@@ -44,6 +44,8 @@ final class FakeR2
         $prefix = 'https://' . self::ACCOUNT . '.r2.cloudflarestorage.com/edge-local/';
         $status = match (true) {
             is_file("$dir/fail") => 403,
+            // Joomla's HTTP client would add a second Content-Type and break the signature.
+            !isset($headers['Content-Type']) => 403,
             $method !== 'PUT' || !str_starts_with($url, $prefix) => 400,
             !str_starts_with($headers['Authorization'] ?? '', 'AWS4-HMAC-SHA256 Credential=AKIDFAKE/') => 401,
             ($headers['x-amz-content-sha256'] ?? '') !== hash('sha256', $body) => 400,
@@ -52,7 +54,7 @@ final class FakeR2
 
         $key = rawurldecode(substr($url, strlen($prefix)));
         @mkdir("$dir/objects/" . dirname($key), 0777, true);
-        file_put_contents("$dir/requests.log", "$status $method $key " . ($headers['content-type'] ?? '') . ' ' . ($headers['cache-control'] ?? '') . "\n", FILE_APPEND | LOCK_EX);
+        file_put_contents("$dir/requests.log", "$status $method $key " . ($headers['Content-Type'] ?? '') . ' ' . ($headers['Cache-Control'] ?? '') . "\n", FILE_APPEND | LOCK_EX);
         if ($status === 200) {
             file_put_contents("$dir/objects/$key", $body);
         }
