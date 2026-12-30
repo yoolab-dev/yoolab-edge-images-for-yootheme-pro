@@ -9,7 +9,7 @@
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-edge-images-for-yootheme-pro
- * Requires at least: 6.4
+ * Requires at least: 6.7
  * Requires PHP: 8.4
  * Update URI: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro
  */
@@ -89,6 +89,8 @@ try {
 add_action('plugins_loaded', static function () use ($edge_images_failed): void {
     try {
         foreach (Mode::testResponseHeaders(Typed::map($_SERVER)) as $name => $value) {
+            // Page cache plugins read this constant, not Cache-Control.
+            defined('DONOTCACHEPAGE') || define('DONOTCACHEPAGE', true);
             header("{$name}: {$value}");
         }
 

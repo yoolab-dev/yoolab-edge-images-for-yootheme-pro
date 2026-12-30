@@ -20,8 +20,6 @@ namespace Joomla\DI {
 }
 
 namespace Joomla\Event {
-    interface DispatcherInterface {}
-
     interface SubscriberInterface
     {
         /** @return array<string, string|array{0: string, 1: int}> */
@@ -31,6 +29,13 @@ namespace Joomla\Event {
     final class Priority
     {
         public const LOW = -100;
+    }
+}
+
+namespace Joomla\CMS\Event\PageCache {
+    class SetCachingEvent
+    {
+        public function addResult(bool $data): void {}
     }
 }
 
@@ -69,7 +74,7 @@ namespace Joomla\CMS\Plugin {
         /** @var \Joomla\Registry\Registry */
         public $params;
         /** @param array<mixed> $config */
-        public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
+        public function __construct(array $config = []) {}
         public function getApplication(): ?\Joomla\CMS\Application\CMSApplicationInterface {}
         public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}
     }
