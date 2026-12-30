@@ -22,7 +22,6 @@ function add_query_arg(array $args, string $url): string {}
 function admin_url(string $path = '', string $scheme = 'admin'): string {}
 function get_current_user_id(): int {}
 function sanitize_key(string $key): string {}
-/** @return string */
 function wp_unslash(mixed $value): mixed {}
 function wp_nonce_field(int|string $action = -1, string $name = '_wpnonce', bool $referer = true, bool $display = true): string {}
 function submit_button(?string $text = null, string $type = 'primary', string $name = 'submit', bool $wrap = true, mixed $other_attributes = null): void {}
@@ -32,3 +31,42 @@ function esc_html__(string $text, string $domain = 'default'): string {}
 function esc_html(string $text): string {}
 function esc_attr(string $text): string {}
 function esc_url(string $url): string {}
+function add_action(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): bool {}
+function plugin_basename(string $file): string {}
+/**
+ * @param array<string, mixed> $args
+ * @return array<string, mixed>|WP_Error
+ */
+function wp_safe_remote_get(string $url, array $args = []): array|WP_Error {}
+/** @param array<string, mixed>|WP_Error $response */
+function wp_remote_retrieve_response_code(array|WP_Error $response): int|string {}
+/** @param array<string, mixed>|WP_Error $response */
+function wp_remote_retrieve_body(array|WP_Error $response): string {}
+function download_url(string $url, int $timeout = 300, bool $signature_verification = false): string|WP_Error {}
+function wp_delete_file(string $file): bool {}
+function get_site_transient(string $transient): mixed {}
+function add_filter(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): bool {}
+function remove_filter(string $hook_name, callable $callback, int $priority = 10): bool {}
+function is_multisite(): bool {}
+function get_site_option(string $option, mixed $default_value = false): mixed {}
+function nocache_headers(): void {}
+function home_url(string $path = '', ?string $scheme = null): string {}
+/**
+ * @param array<string, mixed> $args
+ * @return array<string, mixed>|WP_Error
+ */
+function wp_remote_request(string $url, array $args = []): array|WP_Error {}
+/** @phpstan-assert-if-true WP_Error $thing */
+function is_wp_error(mixed $thing): bool {}
+/**
+ * @param array<string, mixed>|WP_Error $response
+ * @return string|list<string>
+ */
+function wp_remote_retrieve_header(array|WP_Error $response, string $header): string|array {}
+function wp_parse_url(string $url, int $component = -1): mixed {}
+
+class WP_Error
+{
+    public function get_error_message(string|int $code = ''): string {}
+    public function __construct(string|int $code = '', string $message = '', mixed $data = '') {}
+}

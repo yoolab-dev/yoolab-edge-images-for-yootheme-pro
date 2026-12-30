@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — 2026-12-30
+
+**This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
+*Tools → Site Health → Info → Server*. With PHP 8.3, ask your host to switch the site to 8.4 first. Until then your site
+stays on 0.4.0, which keeps working but gets no more updates, security fixes included.
+
+### Changed
+
+- **PHP 8.4 or newer is required** (it was 8.3). Neither CMS installs this version on an older PHP.
+
+### Added
+
+- **Notice of new versions on WordPress.** The plugins screen shows new releases, with WordPress's own "update now" and
+  automatic updates (off until you turn them on). The downloaded file must match the checksum of the release, or nothing
+  is installed. Versions up to 0.4.0 do not look for updates on WordPress: install this one by hand, once. Joomla already
+  shows new releases under *System → Update → Extensions*.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format).
+
+### Fixed
+
+- **A fault in the plugin no longer takes the page down.** After an interrupted update, for example, images keep YOOtheme's
+  own addresses and the PHP error log names the reason. Administrators of WordPress see a notice when the plugin could not
+  start. Running out of memory or time cannot be caught this way.
+
 ## [0.4.0] — 2026-12-28
 
 New name, an optional R2 mode, and YOOtheme Pro 5.0.60 as the minimum. Tested with YOOtheme Pro

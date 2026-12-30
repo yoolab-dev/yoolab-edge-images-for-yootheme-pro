@@ -3,7 +3,7 @@ Contributors: lucascouts
 Tags: yootheme, cloudflare, images, cdn, cache
 Requires at least: 6.4
 Tested up to: 7.2
-Requires PHP: 8.3
+Requires PHP: 8.4
 Stable tag: {{VERSION}}
 License: MIT
 License URI: https://opensource.org/license/mit
@@ -75,12 +75,19 @@ Cloudflare terms: https://www.cloudflare.com/website-terms/ · privacy policy: h
 
 == Upgrade Notice ==
 
+= 0.5.0 =
+Needs PHP 8.4 or newer. A fault in the plugin no longer takes the page down.
+
 = 0.4.0 =
 New name and folder. Coming from 0.3.1 or older (GitHub): install and activate this copy, then deactivate and delete the older one. Settings are kept.
 
 == Changelog ==
 
 The full changelog is in CHANGELOG.md on GitHub: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro/blob/main/CHANGELOG.md
+
+= 0.5.0 =
+* Requires PHP 8.4.
+* A fault in the plugin, or an interrupted update, no longer takes the page down: images keep the addresses of YOOtheme Pro.
 
 = 0.4.0 =
 * New name: Yoolab Edge Images for YOOtheme Pro, with a new plugin folder (see the upgrade notice).

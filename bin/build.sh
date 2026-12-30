@@ -1,22 +1,33 @@
 #!/usr/bin/env bash
-# Builds installable packages into dist/:
-#   yoolab-edge-images-for-yootheme-pro-wordpress-<version>.zip  (folder yoolab-edge-images-for-yootheme-pro/ inside)
-#   yoolab-edge-images-for-yootheme-pro-joomla-<version>.zip     (manifest at the zip root, as Joomla expects)
-#   yoolab-edge-images-for-yootheme-pro-joomla-update.xml        (Joomla update feed: attach it to every release)
-#   SHA256SUMS                                             (target "all")
+# Builds installable packages into dist/: yoolab-edge-images-for-yootheme-pro-<cms>-<version>.zip.
+# The WordPress zip installs into its slug folder, the Joomla one into plugins/system/edgeimages.
+#
+# Next to them, what a release needs (attach every file; the two update files never change their names, or installed
+# sites do not hear about it):
+#   <slug>-wordpress-update.json, yoolab-edge-images-for-yootheme-pro-joomla-update.xml   what installed sites ask for a new version
+#   <slug>-<cms>-<version>.cdx.json                                  SBOM: the list of what is inside (CycloneDX)
+#   SHA256SUMS
+#
+# Usage: bin/build.sh [wordpress|joomla|all|wordpress-org] [version]   (default: all, the VERSION file; DIST: other output folder)
+#   wordpress-org: the WordPress package without the update checker, which WordPress.org forbids.
+#
 # Reproducible: dates and file times come from the last commit and entries are sorted, so the
 # same commit gives the same zip bytes.
-#
-# Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, the VERSION file)
 set -euo pipefail
+
 # zip stores local time: pin the zone so every machine writes the same bytes.
 export TZ=UTC
-# Same file modes in the zips (and readable zips) whatever the umask of the shell that builds.
+
+# Same file modes in the zips whatever the umask of the shell that builds.
 umask 022
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-all}"
-version="${2:-$(tr -d '[:space:]' < "$root/VERSION")}"
+version="${2:-$(tr -d '[:space:]' <"$root/VERSION")}"
+dist="${DIST:-$root/dist}"
+slug=yoolab-edge-images-for-yootheme-pro
+repo="https://github.com/yoolab-dev/$slug"
+wp_tested="7.2" # newest WordPress the release was tested on
 # File times come from the last commit (SOURCE_DATE_EPOCH convention): the same commit gives the
 # same bytes, and each release gets new times, so PHP's opcache (which compares mtimes) never keeps
 # running the previous version after an update. A tree with uncommitted changes uses "now".
@@ -27,51 +38,77 @@ else
 fi
 epoch="${SOURCE_DATE_EPOCH:-$epoch}"
 date="$(date -u -d "@$epoch" +%Y-%m-%d)"
-dist="$root/dist"
-product="yoolab-edge-images-for-yootheme-pro"
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
     echo "build: invalid version '$version'" >&2
     exit 2
 fi
 
-# stage <cms> <folder>: copies the plugin files and installs the runtime autoloader.
+header() { sed -n "s/^ \* $1: *//p" "$root/build/wordpress/$slug.php"; } # a WordPress plugin header
+
+# stage <package> <folder> <module...>: copies the plugin files. No Composer step: modules/yooedge/autoload.php loads the classes.
 stage() {
-    local cms="$1" folder="$2"
-    local dir="$dist/$cms/$folder"
+    local package="$1" folder="$2"
+    local cms="${package%-org}"
+    shift 2
+    local dir="$dist/$package/$folder"
 
     rm -rf "$dir"
     mkdir -p "$dir/modules"
-    cp -R "$root/modules/yooedge" "$dir/modules/"
-    cp "$root/composer.json" "$root/composer.lock" "$root/LICENSE" "$root/NOTICE" "$dir/"
+    for module in "$@"; do
+        cp -R "$root/modules/$module" "$dir/modules/"
+    done
+    cp "$root/LICENSE" "$root/NOTICE" "$dir/"
+    # Entry files (Joomla: manifest, services/, src/), with placeholders filled.
     cp -R "$root/build/$cms/." "$dir/"
     while IFS= read -r -d '' file; do
         sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$date/g" "$file"
     done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' --include='*.txt' || true)
 
-    # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
-    (cd "$dir" && taskset -c 0-7 composer install --no-dev --no-plugins --no-scripts \
-        --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
-    # composer.json stays: it documents vendor/ (WordPress Plugin Check asks for it).
-    rm "$dir/composer.lock"
+    if [[ "$package" == wordpress-org ]]; then
+        rm -r "$dir/modules/yooedge-wordpress" # nothing but the update checker
+        sed -i '/^ \* Update URI:/d' "$dir/$slug.php"
+    fi
 
-    local zip="$dist/$product-$cms-$version.zip"
+    local zip="$dist/$slug-$package-$version.zip"
     rm -f "$zip"
     find "$dir" -exec touch -h -d "@$epoch" {} +
-    if [[ "$cms" == joomla ]]; then
-        (cd "$dir" && find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort | zip -qX "$zip" -@)
-    else
-        (cd "$dist/$cms" && find "$folder" -print | LC_ALL=C sort | zip -qX "$zip" -@)
-    fi
+    (cd "$dist/$package" && find "$folder" -print | LC_ALL=C sort | zip -qX "$zip" -@)
     echo "build: $zip"
 }
 
-# update_xml: the Joomla update feed for this version (manifest <updateservers>). The PHP minimum
-# matches build/joomla/script.php.
+# The WordPress update file, read by Updates.php.
+update_json() {
+    jq -n --arg version "$version" --arg sha256 "$(sha256sum "$dist/$slug-wordpress-$version.zip" | cut -d' ' -f1)" \
+        --arg requires "$(header 'Requires at least')" --arg php "$(header 'Requires PHP')" --arg tested "$wp_tested" \
+        '{version: $version, sha256: $sha256, requires: $requires, requires_php: $php, tested: $tested}' \
+        >"$dist/$slug-wordpress-update.json"
+    echo "build: $dist/$slug-wordpress-update.json"
+}
+
+# sbom <cms>: the runtime packages of composer.lock (none today: the plugin has no third-party code).
+sbom() {
+    jq --arg name "$slug-$1" --arg version "$version" --arg repo "$repo" \
+        --arg sha256 "$(sha256sum "$dist/$slug-$1-$version.zip" | cut -d' ' -f1)" --arg time "$(date -u -d "@$epoch" +%FT%TZ)" '
+        [.packages[] | {type: "library", "bom-ref": "pkg:composer/\(.name)@\(.version)", name, version,
+            purl: "pkg:composer/\(.name)@\(.version)", licenses: [(.license // [])[] | {license: {name: .}}]}] as $libraries
+        | {bomFormat: "CycloneDX", specVersion: "1.6", version: 1,
+            metadata: {timestamp: $time, component: {type: "application", "bom-ref": "plugin", name: $name, version: $version,
+                licenses: [{license: {id: "MIT"}}], hashes: [{alg: "SHA-256", content: $sha256}],
+                externalReferences: [{type: "vcs", url: $repo}]}},
+            components: $libraries,
+            dependencies: [{ref: "plugin", dependsOn: [$libraries[]["bom-ref"]]}]}' \
+        "$root/composer.lock" >"$dist/$slug-$1-$version.cdx.json"
+    echo "build: $dist/$slug-$1-$version.cdx.json"
+}
+
+# update_xml: the feed the manifest's <updateservers> points to. Minimums match build/joomla/script.php,
+# the only guard for a zip installed by hand.
 update_xml() {
-    local zip="$product-joomla-$version.zip" repo="https://github.com/yoolab-dev/$product" sha
+    local zip="$slug-joomla-$version.zip"
+    local sha
     sha="$(sha512sum "$dist/$zip" | cut -d' ' -f1)"
-    cat >"$dist/$product-joomla-update.xml" <<XML
+    cat >"$dist/yoolab-edge-images-for-yootheme-pro-joomla-update.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <updates>
     <update>
@@ -88,28 +125,44 @@ update_xml() {
         </downloads>
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
-        <php_minimum>8.3</php_minimum>
+        <php_minimum>$(header 'Requires PHP')</php_minimum>
     </update>
 </updates>
 XML
-    echo "build: $dist/$product-joomla-update.xml"
+    echo "build: $dist/yoolab-edge-images-for-yootheme-pro-joomla-update.xml"
 }
 
+wordpress() { # one command per line: in a list with && a failure inside a function would go unnoticed
+    stage wordpress "$slug" yooedge yooedge-wordpress
+    update_json
+    sbom wordpress
+}
+joomla() {
+    stage joomla edgeimages yooedge
+    update_xml
+    sbom joomla
+}
+
+mkdir -p "$dist"
 case "$target" in
-    wordpress) stage wordpress "$product" ;;
-    joomla)
-        stage joomla edgeimages
-        update_xml
-        ;;
+    wordpress | joomla) "$target" ;;
     all)
-        stage wordpress "$product"
-        stage joomla edgeimages
-        update_xml
-        (cd "$dist" && sha256sum "$product"-*-"$version".zip "$product-joomla-update.xml" > SHA256SUMS)
-        echo "build: $dist/SHA256SUMS"
+        wordpress
+        joomla
+        ;;
+    wordpress-org) # for their form, never for a GitHub release: no checksums, no feed
+        stage wordpress-org "$slug" yooedge yooedge-wordpress
+        exit 0
         ;;
     *)
-        echo "build: unknown target '$target' (wordpress|joomla|all)" >&2
+        echo "build: unknown target '$target' (wordpress|joomla|all|wordpress-org)" >&2
         exit 2
         ;;
 esac
+
+# Checksums of this version's files, for whoever downloads them.
+files=()
+[[ "$target" == joomla ]] || files+=("$slug-wordpress-$version.zip" "$slug-wordpress-$version.cdx.json" "$slug-wordpress-update.json")
+[[ "$target" == wordpress ]] || files+=("$slug-joomla-$version.zip" "$slug-joomla-$version.cdx.json" yoolab-edge-images-for-yootheme-pro-joomla-update.xml)
+(cd "$dist" && sha256sum "${files[@]}" >SHA256SUMS)
+echo "build: $dist/SHA256SUMS"

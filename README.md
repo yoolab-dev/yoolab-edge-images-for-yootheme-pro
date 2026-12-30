@@ -10,7 +10,7 @@ caches and CDNs. With this plugin the browser asks Cloudflare for
 `/cdn-cgi/image/width=768,height=480,fit=cover,format=webp,quality=85,onerror=redirect/<original>`
 and the server never generates a variant. Research: `../docs/research/2026-12-11-edge-images.md`.
 
-## Status — 0.4.0 (2026-12-28)
+## Status — 0.5.0 (2026-12-30)
 
 | Scope | State |
 |---|---|
@@ -199,13 +199,26 @@ delivers it. The site itself does not have to be behind Cloudflare.
 - YOOtheme Pro **5.0.60 or later** (tested on 5.0.60). Below it the plugin stays inactive and images
   keep YOOtheme's own URLs: older versions have critical security holes (CVE-2026-102785 in the image
   handler, CVE-2026-154967 in GraphQL). WordPress admins see a notice; both CMSs say so under the setting.
-- PHP 8.3+, WordPress 6.4+ or Joomla 5.4/6.
+- PHP 8.4+, WordPress 6.4+ or Joomla 5.4/6.
 - Test/On: the site proxied by Cloudflare with **Images → Transformations → Enable for zone**.
   Free plan: 5,000 unique transformations/month (format/quality do not count), then $0.50/1,000.
 - Cache/R2: WordPress permalinks, or Joomla SEF URLs with URL rewriting.
 - With **Test** mode: requests that carry `X-Edge-Images` get `Cache-Control: private, no-store`
   and `Vary: X-Edge-Images`, so a page cache or CDN that honours them never stores that version.
   Exclude the header in caches that ignore origin headers.
+
+## Updates
+
+- **WordPress** (from 0.5.0): the plugins screen shows new releases, with WordPress's own "update now" and automatic updates
+  (off until you turn them on). The site asks GitHub for one small file (GitHub sees the server's IP address, not the site's); the zip must match
+  the checksum in it. Versions up to 0.4.0 do not look for updates: install 0.5.0 by hand, once.
+  In a network (multisite), activate the plugin for the network, or the network admin sees no notice.
+- **Joomla**: *System → Update → Extensions*.
+- Check a download yourself: `SHA256SUMS`, or
+  `gh attestation verify <file> --repo yoolab-dev/yoolab-edge-images-for-yootheme-pro` (from 0.5.0).
+
+If a file of the plugin is missing or a part of it fails, images keep YOOtheme's own addresses and the PHP error log gets one
+line that names the reason.
 
 ## Removing the plugin
 
@@ -217,9 +230,13 @@ estimate and upload list; safe to delete) and, in R2 mode, the objects in your b
 
 ```bash
 composer install           # dev tools only; versions locked (same as dark-mode)
-composer check             # pint + phpstan level 8 + pest
+composer check             # pint + phpstan level 10 + pest
 bin/build.sh               # dist/yoolab-edge-images-for-yootheme-pro-{wordpress,joomla}-<VERSION>.zip, the Joomla update
-                           # feed (…-joomla-update.xml, attach it to every release) + SHA256SUMS
+                           # feed (…-joomla-update.xml), the WordPress one (…-wordpress-update.json), SBOMs + SHA256SUMS:
+                           # attach every file to the release
+tests/e2e/lab/setup.sh     # WordPress :8890, Joomla 6 :8891, Joomla 5.4 :8892 with YOOtheme Pro
+tests/e2e/run.sh           # every mode on the three sites, a browser (BROWSER=firefox|webkit) and injected faults
+tests/e2e/upgrade.sh       # 0.4.0 → this version → a later one through each CMS's updater, and a changed zip
 dev/clean-install.sh       # installs both zips on a fresh WordPress + Joomla and smoke-tests them
 tests/sandbox/run.sh       # integration test on the shared sandbox (see the script header)
 ```

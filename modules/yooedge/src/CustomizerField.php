@@ -28,7 +28,13 @@ final class CustomizerField
 
     public function __construct(private Config $config) {}
 
+    /** A fault costs this setting, not the customizer. */
     public function handle(): void
+    {
+        Guard::run('customizer field', $this->add(...));
+    }
+
+    private function add(): void
     {
         $fields = $this->config->get(self::FIELDS);
 
@@ -36,12 +42,13 @@ final class CustomizerField
             return;
         }
 
-        $fields = self::insert($fields);
+        $fields = self::insert(Typed::map($fields));
+        $field = self::field();
         $version = $this->config->get(ThemeVersion::CONFIG_KEY);
 
         if (!ThemeVersion::supported($version)) {
             // The setting stays visible (and saved); the checks below would describe an inactive plugin.
-            $fields[self::NAME]['description'] = htmlspecialchars(ThemeVersion::message($version), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $fields[self::NAME] = ['description' => htmlspecialchars(ThemeVersion::message($version), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')] + $field;
             $this->config->set(self::FIELDS, $fields);
 
             return;
@@ -49,12 +56,13 @@ final class CustomizerField
 
         $r2 = $this->config->get(Mode::CONFIG_KEY) === Mode::R2;
         // R2 mode does not use Image Transformations: its own status replaces the zone check and quota.
-        $fields[self::NAME]['description'] .= ' ' . ($r2 ? $this->r2Status() : ZoneCheck::describe($this->zoneStatus())
+        $field['description'] .= ' ' . ($r2 ? $this->r2Status() : ZoneCheck::describe($this->zoneStatus())
             . ' ' . UsageMeter::describe(UsageMeter::usage(ResolveListener::usageDir($this->config), time())));
 
         if (!$this->config->get(Mode::PRETTY_URLS_KEY)) {
-            $fields[self::NAME]['description'] .= ' ' . self::CACHE_NEEDS_PRETTY_URLS;
+            $field['description'] .= ' ' . self::CACHE_NEEDS_PRETTY_URLS;
         }
+        $fields[self::NAME] = $field;
         $this->config->set(self::FIELDS, $fields);
     }
 
@@ -62,12 +70,12 @@ final class CustomizerField
     private function zoneStatus(): array
     {
         $storage = app(Storage::class);
-        $cached = $storage->get(ZoneCheck::STORAGE_KEY);
+        $cached = self::checked($storage->get(ZoneCheck::STORAGE_KEY));
         $image = self::absolute(
             (string) Url::to(Path::relative('~', '~assets/images/element-image-placeholder.png')),
-            (string) $this->config->get(self::SITE_URL_KEY, ''),
+            Typed::string($this->config->get(self::SITE_URL_KEY, '')),
         );
-        $status = ZoneCheck::status(is_array($cached) ? $cached : null, ZoneCheck::probeUrl($image), [Http::class, 'get'], time());
+        $status = ZoneCheck::status($cached, ZoneCheck::probeUrl($image), [Http::class, 'get'], time());
 
         if ($status['fresh']) {
             $storage->set(ZoneCheck::STORAGE_KEY, ['ok' => $status['ok'], 'reason' => $status['reason'], 'at' => $status['at']]);
@@ -93,14 +101,14 @@ final class CustomizerField
         }
 
         $storage = app(Storage::class);
-        $cached = $storage->get(self::R2_STORAGE_KEY);
-        $cached = is_array($cached) && ($cached['fingerprint'] ?? '') === $settings->fingerprint() ? $cached : null;
+        $stored = $storage->get(self::R2_STORAGE_KEY);
+        $cached = is_array($stored) && ($stored['fingerprint'] ?? '') === $settings->fingerprint() ? self::checked($stored) : null;
         $now = time();
 
-        if ($cached === null || $now - (int) ($cached['at'] ?? 0) > ($cached['ok'] ?? false ? ZoneCheck::TTL_OK : ZoneCheck::TTL_FAIL)) {
+        if ($cached === null || $now - $cached['at'] > ($cached['ok'] ? ZoneCheck::TTL_OK : ZoneCheck::TTL_FAIL)) {
             $result = Check::run($settings, new Client($settings), [Check::class, 'fetch'], $now);
-            $cached = ['ok' => $result['ok'], 'reason' => $result['reason'], 'at' => $now, 'fingerprint' => $settings->fingerprint()];
-            $storage->set(self::R2_STORAGE_KEY, $cached);
+            $cached = ['ok' => $result['ok'], 'reason' => $result['reason'], 'at' => $now];
+            $storage->set(self::R2_STORAGE_KEY, $cached + ['fingerprint' => $settings->fingerprint()]);
 
             if (!$result['ok']) {
                 Log::warn('r2_check_failed', ['reason' => Log::clip($result['reason'])]);
@@ -109,7 +117,7 @@ final class CustomizerField
 
         $index = Index::forSettings(ResolveListener::usageDir($this->config), $settings);
 
-        return 'R2: ' . self::r2Describe(['ok' => (bool) $cached['ok'], 'reason' => (string) $cached['reason'], 'at' => (int) $cached['at']], $index->count());
+        return 'R2: ' . self::r2Describe($cached, $index->count());
     }
 
     /** @param array{ok: bool, reason: string, at: int} $status */
@@ -158,7 +166,19 @@ final class CustomizerField
         return $out + [self::NAME => self::field()];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The result of an earlier check, as this class stored it; null when it is something else.
+     *
+     * @return array{ok: bool, reason: string, at: int}|null
+     */
+    private static function checked(mixed $stored): ?array
+    {
+        return is_array($stored) && is_bool($stored['ok'] ?? null)
+            ? ['ok' => $stored['ok'], 'reason' => Typed::string($stored['reason'] ?? ''), 'at' => Typed::int($stored['at'] ?? 0)]
+            : null;
+    }
+
+    /** @return array{label: string, description: string, type: string, options: array<string, string>} */
     public static function field(): array
     {
         return [

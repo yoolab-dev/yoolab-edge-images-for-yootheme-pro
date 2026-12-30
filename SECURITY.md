@@ -37,5 +37,9 @@ Only the latest release gets security fixes. Update before you report, if you ca
   that the web server does not already serve directly.
 - **Files read.** `getimagesize()`/`filesize()` on originals YOOtheme already references in the page and, in R2 mode,
   the variants in YOOtheme's image cache folder. Paths with `.` or `..` segments are refused.
-- **Logs.** One JSON line per event, such as an origin fallback (requested image path only) or a failed upload
-  (reason and variant name). No key, no visitor data.
+- **Updates.** Version, checksum and zip all come from this repository's releases over HTTPS. The checksum catches a
+  damaged or swapped file, not a takeover of the repository itself. On WordPress the update file can only name a version:
+  the plugin builds the download address, and it always points here. The request carries no site address.
+- **Faults.** With files missing or after a fault, images keep YOOtheme's own addresses.
+- **Logs.** One JSON line per event, such as an origin fallback (requested image path only), a failed upload
+  (reason and variant name) or a fault of the plugin. No key, no visitor data.

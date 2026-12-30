@@ -11,6 +11,13 @@ class Config
     public function set(string $key, mixed $value): static {}
 }
 
+class Application
+{
+    public static function getInstance(): static {}
+
+    public function load(string $path): void {}
+}
+
 class Path
 {
     public static function resolve(string ...$paths): string {}
