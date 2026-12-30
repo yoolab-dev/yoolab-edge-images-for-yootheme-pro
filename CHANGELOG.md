@@ -13,6 +13,7 @@ stays on 0.4.0, which keeps working but gets no more updates, security fixes inc
 ### Changed
 
 - **PHP 8.4 or newer is required** (it was 8.3). Neither CMS installs this version on an older PHP.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
 
 ### Added
 

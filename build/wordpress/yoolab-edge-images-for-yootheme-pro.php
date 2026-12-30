@@ -4,8 +4,8 @@
  * Plugin URI: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro
  * Description: Serves YOOtheme Pro's resized images through Cloudflare Image Transformations instead of generating them on your server. Not affiliated with YOOtheme GmbH.
  * Version: {{VERSION}}
- * Author: Lucas C.S.
- * Author URI: https://github.com/lucascouts
+ * Author: Yoolab
+ * Author URI: https://yoolab.dev
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-edge-images-for-yootheme-pro
