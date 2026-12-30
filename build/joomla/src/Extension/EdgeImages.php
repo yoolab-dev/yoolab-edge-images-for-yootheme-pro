@@ -7,6 +7,7 @@ namespace Joomla\Plugin\System\EdgeImages\Extension;
 defined('_JEXEC') or exit;
 
 use Joomla\CMS\Application\CMSApplication;
+use Joomla\CMS\Event\PageCache\SetCachingEvent;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\SubscriberInterface;
@@ -26,9 +27,23 @@ use function YOOtheme\app;
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 final class EdgeImages extends CMSPlugin implements SubscriberInterface
 {
+    /** The request carries the header of Test mode: its page differs from what other visitors get. */
+    private bool $test = false;
+
     public static function getSubscribedEvents(): array
     {
-        return ['onAfterInitialise' => 'onAfterInitialise'];
+        return [
+            'onAfterInitialise' => 'onAfterInitialise',
+            // Dispatched by Joomla's page cache plugin before it serves or stores a page. It does not read Cache-Control.
+            'onPageCacheSetCaching' => 'onPageCacheSetCaching',
+        ];
+    }
+
+    public function onPageCacheSetCaching(SetCachingEvent $event): void
+    {
+        if ($this->test) {
+            $event->addResult(false);
+        }
     }
 
     /** A fault or a damaged installation (an interrupted update) costs the plugin: images keep YOOtheme's own addresses. */
@@ -58,6 +73,7 @@ final class EdgeImages extends CMSPlugin implements SubscriberInterface
         }
 
         foreach (Mode::testResponseHeaders(Typed::map($_SERVER)) as $name => $value) {
+            $this->test = true;
             $app->setHeader($name, $value, true);
         }
 

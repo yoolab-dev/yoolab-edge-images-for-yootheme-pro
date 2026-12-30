@@ -11,6 +11,11 @@ sites="${1:-all}"
 version="${2:-0.0.0-dev}"
 answer() { curl -s -g -o /dev/null -D - "$@" | tr -d '\r'; } # response headers
 header() { awk -F': ' -v name="$2" 'tolower($1) == name { print $2 }' <<<"$1"; }
+page_cache() { # <joomla site> <1|0>: the plugin System - Page Cache, starting empty
+    sql "$1" "UPDATE #__extensions SET enabled = $2 WHERE element = 'cache' AND folder = 'system' AND type = 'plugin'"
+    compose exec -T "$1" sh -c 'rm -rf administrator/cache/page administrator/cache/com_plugins'
+}
+probe=wp-content/mu-plugins/edgeimages-lab.php
 
 for site in $sites; do
     cms="$([[ $site == wordpress ]] && echo wordpress || echo joomla)"
@@ -33,6 +38,20 @@ for site in $sites; do
     out="$(get -D /tmp/edgeimages-headers -H 'X-Edge-Images: 1' "$url")"
     check "$site test, with the header" shows "$out" edge
     check "$site test page stays out of shared caches" grep -qi '^cache-control:.*no-store' /tmp/edgeimages-headers
+    if [[ "$site" == wordpress ]]; then
+        # What page cache plugins ask before they store a page.
+        compose exec -T wordpress sh -c "mkdir -p wp-content/mu-plugins && cat >$probe" <<<'<?php add_action("send_headers", fn() => header("X-Lab-Nocache: " . (defined("DONOTCACHEPAGE") ? "yes" : "no")));'
+        check "$site test page is marked for cache plugins" [ "$(header "$(answer -H 'X-Edge-Images: 1' "$url")" x-lab-nocache)" = yes ]
+        check "$site other pages are not" [ "$(header "$(answer "$url")" x-lab-nocache)" = no ]
+        compose exec -T wordpress rm -f "$probe"
+    else
+        page_cache "$site" 1
+        check "$site page cache, tester first" shows "$(get -H 'X-Edge-Images: 1' "$url")" edge
+        check "$site page cache, then a visitor" shows "$(get "$url")" native
+        check "$site page cache keeps the visitor's page" [ "$(compose exec -T "$site" sh -c 'ls administrator/cache/page 2>/dev/null | wc -l' | tr -d '[:space:]')" -gt 0 ]
+        check "$site page cache, tester again" shows "$(get -H 'X-Edge-Images: 1' "$url")" edge
+        page_cache "$site" 0
+    fi
 
     set_mode "$site" on
     out="$(get "$url")"

@@ -199,13 +199,14 @@ delivers it. The site itself does not have to be behind Cloudflare.
 - YOOtheme Pro **5.0.60 or later** (tested on 5.0.60). Below it the plugin stays inactive and images
   keep YOOtheme's own URLs: older versions have critical security holes (CVE-2026-102785 in the image
   handler, CVE-2026-154967 in GraphQL). WordPress admins see a notice; both CMSs say so under the setting.
-- PHP 8.4+, WordPress 6.4+ or Joomla 5.4/6.
+- PHP 8.4+, WordPress 6.7+ or Joomla 5.4/6.
 - Test/On: the site proxied by Cloudflare with **Images → Transformations → Enable for zone**.
   Free plan: 5,000 unique transformations/month (format/quality do not count), then $0.50/1,000.
 - Cache/R2: WordPress permalinks, or Joomla SEF URLs with URL rewriting.
 - With **Test** mode: requests that carry `X-Edge-Images` get `Cache-Control: private, no-store`
-  and `Vary: X-Edge-Images`, so a page cache or CDN that honours them never stores that version.
-  Exclude the header in caches that ignore origin headers.
+  and `Vary: X-Edge-Images`, so a CDN that honours them never stores that version. Joomla's page cache and WordPress cache
+  plugins that respect `DONOTCACHEPAGE` do not store it either. A WordPress cache that answers before WordPress starts can
+  still show you a page it stored earlier: empty it, or exclude the header there.
 
 ## Updates
 
@@ -243,7 +244,7 @@ tests/sandbox/run.sh       # integration test on the shared sandbox (see the scr
 
 CI (`.github/workflows/ci.yml`) runs `composer check` and the build only: the integration suites
 need YOOtheme Pro (commercial) and a real zone, so they stay local. Run the job locally with
-`act -j check` before pushing. Dependabot updates wait 7 days after a release.
+`act -j check` before pushing.
 
 Live Cloudflare comparison (needs a zone and a temporary tunnel): `poc/cloudflare/` and
 `poc/README.md`. `poc/` is the proof of concept and is not packaged.
