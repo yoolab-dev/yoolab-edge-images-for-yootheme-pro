@@ -16,6 +16,8 @@
 set -Eeuo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+zips="$("$root/tests/e2e/lab/compose.sh" zips)" # the nearest yootheme/ folder, also from a worktree
+export YOOTHEME_WP_ZIP="$zips/yootheme_wp_5.0.60.zip" YOOTHEME_J_ZIP="$zips/yootheme_j_5.0.60.zip"
 compose=(docker compose -f "$root/dev/clean-install/compose.yml")
 product=yoolab-edge-images-for-yootheme-pro
 version="$(tr -d '[:space:]' < "$root/VERSION")"
@@ -50,8 +52,8 @@ exec 3>&1 # the failing command may have its own output redirected
 trap 'log error "aborted rc=$? lines=$LINENO,${BASH_LINENO[*]}" >&3' ERR
 
 log start "version=$version"
-taskset -c 0-7 "${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
-taskset -c 0-7 "${compose[@]}" up -d wordpress joomla >/dev/null 2>&1
+"${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
+"${compose[@]}" up -d wordpress joomla >/dev/null 2>&1
 
 # run_scenario <cms> <service> <web root> <page url> <base url> <usage dir> <cache dir> <theme dir>
 run_scenario() {
@@ -105,6 +107,13 @@ run_scenario() {
     sh_in "rm -rf $web/fake-r2"
 }
 
+# The plugin loads its own modules only: make the installed copy load the fake one too.
+with_fake() { # <service> <entry file>
+    # shellcheck disable=SC2016 # sed and PHP code
+    "${compose[@]}" exec -T -u www-data "$1" sed -i 's#^\( *\)Application::getInstance()->load(\(.*\)/modules/yooedge/bootstrap.php.);#&\n\1Application::getInstance()->load(\2/modules/zz-fake-r2/bootstrap.php\x27);#; s#^\( *\)Application::getInstance()->load(\$module . ./bootstrap.php.);#&\n\1Application::getInstance()->load(dirname($module) . "/zz-fake-r2/bootstrap.php");#' "$2"
+    "${compose[@]}" exec -T "$1" grep -q zz-fake-r2 "$2"
+}
+
 # --- WordPress --------------------------------------------------------------------------------
 wp() { "${compose[@]}" run --rm -T wp-cli wp "$@" 2>/dev/null; }
 # The image copies the WordPress files first and writes wp-config.php last: wait for both.
@@ -116,6 +125,7 @@ wp rewrite structure '/%postname%/' --hard >/dev/null
 wp plugin install "/pkg/dist/$product-wordpress-$version.zip" --activate >/dev/null
 "${compose[@]}" exec -T -u www-data wordpress mkdir -p "wp-content/plugins/$product/modules/zz-fake-r2"
 "${compose[@]}" exec -T -u www-data wordpress sh -c "cat > wp-content/plugins/$product/modules/zz-fake-r2/bootstrap.php" < "$root/dev/r2-fake/bootstrap.php"
+with_fake wordpress "wp-content/plugins/$product/$product.php"
 wp eval "set_theme_mod('config', json_encode(['edge_images' => 'r2']));" >/dev/null
 layout='<!-- {"type":"layout","children":[{"type":"section","children":[{"type":"row","children":[{"type":"column","children":[{"type":"image","props":{"image":"wp-content/themes/yootheme/assets/images/element-image-placeholder.png","image_width":300,"image_height":200}}]}]}]}]} -->'
 page_id="$(wp post create --post_type=page --post_status=publish --post_title='Edge R2' --post_content="$layout" --porcelain)"
@@ -136,6 +146,7 @@ jcli extension:install --path=tmp/edge-images.zip >/dev/null
 jsql "UPDATE ${prefix}extensions SET enabled = 1 WHERE type = 'plugin' AND folder = 'system' AND element = 'edgeimages';"
 jrun -u www-data joomla mkdir -p plugins/system/edgeimages/modules/zz-fake-r2
 jrun -u www-data joomla sh -c 'cat > plugins/system/edgeimages/modules/zz-fake-r2/bootstrap.php' < "$root/dev/r2-fake/bootstrap.php"
+with_fake joomla plugins/system/edgeimages/src/Extension/EdgeImages.php
 # R2 mode needs YOOtheme's pretty image URLs: SEF with URL rewriting.
 jrun -u www-data joomla cp htaccess.txt .htaccess
 jcli config:set sef_rewrite=true >/dev/null

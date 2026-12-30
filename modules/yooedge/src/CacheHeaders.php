@@ -34,6 +34,12 @@ final class CacheHeaders
     public static function handle($request, callable $next): Response
     {
         $response = $next($request);
+
+        return Guard::run('image response', static fn(): Response => self::mark($request, $response), $response);
+    }
+
+    private static function mark(Request $request, Response $response): Response
+    {
         $config = app(Config::class);
 
         if (
@@ -65,7 +71,7 @@ final class CacheHeaders
                 && Mode::r2($config->get(Mode::CONFIG_KEY), (bool) $config->get(Mode::PRETTY_URLS_KEY))
                 && $settings->usable()
             ) {
-                Uploader::queue($variant, $settings, rtrim(Path::resolve((string) $config->get('image.cacheDir')), '/'), ResolveListener::usageDir($config));
+                Uploader::queue($variant, $settings, rtrim(Path::resolve(Typed::string($config->get('image.cacheDir'))), '/'), ResolveListener::usageDir($config));
             }
 
             return $response->withHeader('Cache-Control', self::VALUE);

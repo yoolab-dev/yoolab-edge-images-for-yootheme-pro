@@ -11,7 +11,10 @@ final class Urls
     public static function parse(string $url, int $component = -1): mixed
     {
         if (function_exists('wp_parse_url')) {
-            return wp_parse_url($url, $component);
+            /** @var ($component is -1 ? array{scheme?: string, host?: string, port?: int<0, 65535>, user?: string, pass?: string, path?: string, query?: string, fragment?: string}|false : int|string|null|false) $parts */
+            $parts = wp_parse_url($url, $component);
+
+            return $parts;
         }
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Joomla and tests; WordPress takes the branch above.

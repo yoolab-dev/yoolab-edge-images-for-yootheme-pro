@@ -13,6 +13,8 @@
 set -Eeuo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+zips="$("$root/tests/e2e/lab/compose.sh" zips)" # the nearest yootheme/ folder, also from a worktree
+export YOOTHEME_WP_ZIP="$zips/yootheme_wp_5.0.60.zip" YOOTHEME_J_ZIP="$zips/yootheme_j_5.0.60.zip"
 compose=(docker compose -f "$root/dev/clean-install/compose.yml")
 product=yoolab-edge-images-for-yootheme-pro
 version="$(tr -d '[:space:]' < "$root/VERSION")"
@@ -68,8 +70,8 @@ exec 3>&1 # the failing command may have its own output redirected
 trap 'log error "aborted rc=$? lines=$LINENO,${BASH_LINENO[*]}" >&3' ERR
 
 log start "version=$version prefix=$prefix_r2"
-taskset -c 0-7 "${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
-taskset -c 0-7 "${compose[@]}" up -d wordpress joomla >/dev/null 2>&1
+"${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
+"${compose[@]}" up -d wordpress joomla >/dev/null 2>&1
 
 # put_creds <service> <path>: credentials into the container, mode 600, via stdin. The first line
 # makes the file inert if the web server is ever asked for it.

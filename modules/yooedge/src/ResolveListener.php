@@ -22,23 +22,45 @@ use function YOOtheme\app;
 final class ResolveListener
 {
     private static ?Index $index = null;
+    /** After a fault the rest of the page keeps YOOtheme's URLs: one log line per page view, not one per image. */
+    private static bool $failed = false;
 
-    /** @param array<string, mixed> $parameters */
+    /**
+     * @param array<string, mixed> $parameters
+     * @param callable(string, array<string, mixed>, ?bool): ?string $next
+     */
     public static function resolve(string $path, array $parameters, ?bool $secure, callable $next): ?string
     {
-        if (!str_starts_with($path, TransformUrl::PREFIX)) {
-            return $next($path, $parameters, $secure);
+        $url = null;
+
+        if (!self::$failed && str_starts_with($path, TransformUrl::PREFIX)) {
+            try {
+                $url = self::url($path, $secure, $next);
+            } catch (\Throwable $e) {
+                self::$failed = true;
+                Guard::log('image address', $e);
+            }
         }
 
+        return $url ?? $next($path, $parameters, $secure);
+    }
+
+    /**
+     * Our address for the image, or null: YOOtheme's own.
+     *
+     * @param callable(string, array<string, mixed>, ?bool): ?string $next
+     */
+    private static function url(string $path, ?bool $secure, callable $next): ?string
+    {
         $config = app(Config::class);
         $version = $config->get(ThemeVersion::CONFIG_KEY);
 
         if (!ThemeVersion::supported($version)) {
-            if ((string) $config->get(Mode::CONFIG_KEY) !== Mode::OFF) {
+            if (Typed::string($config->get(Mode::CONFIG_KEY)) !== Mode::OFF) {
                 Log::warnThrottled('yootheme_too_old', ['version' => is_string($version) ? Log::clip($version, 40) : null, 'minimum' => ThemeVersion::MINIMUM], 86400);
             }
 
-            return $next($path, $parameters, $secure);
+            return null;
         }
 
         // Quota estimate, in every mode: what transform mode would ask Cloudflare for.
@@ -58,26 +80,21 @@ final class ResolveListener
                 && !$config->get('app.isCustomizer')
                 && $settings->usable()
             ) {
-                $url = self::r2($path, $settings, $config);
-                if ($url !== null) {
-                    return $url;
-                }
+                return self::r2($path, $settings, $config);
             }
 
-            return $next($path, $parameters, $secure);
+            return null;
         }
 
-        $active = Mode::active($config->get(Mode::CONFIG_KEY), $_SERVER, (bool) $config->get('app.isCustomizer'));
+        $active = Mode::active($config->get(Mode::CONFIG_KEY), Typed::map($_SERVER), (bool) $config->get('app.isCustomizer'));
 
-        $url = $active
+        return $active
             ? self::rewrite(
                 $path,
-                static fn(string $file): string => Path::resolve('~', (string) Event::emit('image.resolve|filter', $file)),
+                static fn(string $file): string => Path::resolve('~', Typed::string(Event::emit('image.resolve|filter', $file))),
                 static fn(string $file): ?string => $next($file, [], $secure),
             )
             : null;
-
-        return $url ?? $next($path, $parameters, $secure);
     }
 
     /**
@@ -86,13 +103,13 @@ final class ResolveListener
      */
     public static function usageDir(Config $config): string
     {
-        return dirname(Path::resolve((string) $config->get('image.cacheDir'))) . '/' . UsageMeter::DIR;
+        return dirname(Path::resolve(Typed::string($config->get('image.cacheDir')))) . '/' . UsageMeter::DIR;
     }
 
     /** The bucket URL of a variant already uploaded; queues the upload of one that is only local. */
     private static function r2(string $path, Settings $settings, Config $config): ?string
     {
-        $cacheDir = rtrim(Path::resolve((string) $config->get('image.cacheDir')), '/');
+        $cacheDir = rtrim(Path::resolve(Typed::string($config->get('image.cacheDir'))), '/');
         $base = self::usageDir($config);
         $index = self::$index;
         if ($index === null || $index->dir() !== Index::forSettings($base, $settings)->dir()) {

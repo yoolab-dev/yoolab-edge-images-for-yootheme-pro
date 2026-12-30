@@ -17,6 +17,8 @@
 set -Eeuo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+zips="$("$root/tests/e2e/lab/compose.sh" zips)" # the nearest yootheme/ folder, also from a worktree
+export YOOTHEME_WP_ZIP="$zips/yootheme_wp_5.0.60.zip" YOOTHEME_J_ZIP="$zips/yootheme_j_5.0.60.zip"
 compose=(docker compose -f "$root/dev/clean-install/compose.yml")
 product=yoolab-edge-images-for-yootheme-pro
 repo="${REPO:-yoolab-dev/yoolab-edge-images-for-yootheme-pro}"
@@ -59,8 +61,8 @@ exec 3>&1 # the failing command may have its own output redirected
 trap 'log error "aborted rc=$? lines=$LINENO,${BASH_LINENO[*]}" >&3' ERR
 
 log start "from=$from to=$to"
-taskset -c 0-7 "${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
-taskset -c 0-7 "${compose[@]}" up -d wordpress joomla >/dev/null 2>&1
+"${compose[@]}" up -d --wait wp-db joomla-db >/dev/null 2>&1
+"${compose[@]}" up -d wordpress joomla >/dev/null 2>&1
 
 # --- WordPress --------------------------------------------------------------------------------
 wp() { "${compose[@]}" run --rm -T wp-cli wp "$@" 2>/dev/null; }
@@ -99,7 +101,7 @@ check "WP setting kept" "$([[ $mode == test ]] && echo 1 || echo 0)" "edge_image
 curl -s -o /dev/null "$wurl"
 keys="$(wrun sh -c "cat $wusage/usage-*.txt 2>/dev/null | grep -cE '^[0-9a-f]{12}\$' || true")"
 check "WP quota estimate records a page view" "$([[ $keys -gt 0 ]] && echo 1 || echo 0)" "keys after one page view: $keys"
-probe_php "wp-content/plugins/$product/vendor/autoload.php" | wrun sh -c 'cat > /var/www/html/edge-probe.php'
+probe_php "wp-content/plugins/$product/modules/yooedge/autoload.php" | wrun sh -c 'cat > /var/www/html/edge-probe.php'
 code="$(curl -s http://127.0.0.1:8462/edge-probe.php)"; wrun rm -f /var/www/html/edge-probe.php
 check "WP web runs the $to code" "$([[ $code == new ]] && echo 1 || echo 0)" "probe: $code"
 check "WP $to rewrites with the test header" "$([[ $(count '/cdn-cgi/image/' "$(curl -s -H 'X-Edge-Images: 1' "$wurl")") -gt 0 ]] && echo 1 || echo 0)" ""
@@ -148,7 +150,7 @@ check "Joomla setting kept" "$([[ $cfg == *'"edge_images":"test"'* ]] && echo 1 
 curl -s -o /dev/null "$jurl"
 keys="$(jrun joomla sh -c "cat $jusage/usage-*.txt 2>/dev/null | grep -cE '^[0-9a-f]{12}\$' || true")"
 check "Joomla quota estimate records a page view" "$([[ $keys -gt 0 ]] && echo 1 || echo 0)" "keys after one page view: $keys"
-probe_php plugins/system/edgeimages/vendor/autoload.php | jrun joomla sh -c 'cat > /var/www/html/edge-probe.php'
+probe_php plugins/system/edgeimages/modules/yooedge/autoload.php | jrun joomla sh -c 'cat > /var/www/html/edge-probe.php'
 code="$(curl -s http://127.0.0.1:8463/edge-probe.php)"; jrun joomla rm -f /var/www/html/edge-probe.php
 check "Joomla web runs the $to code" "$([[ $code == new ]] && echo 1 || echo 0)" "probe: $code"
 check "Joomla $to rewrites with the test header" "$([[ $(count '/cdn-cgi/image/' "$(curl -s -H 'X-Edge-Images: 1' "$jurl")") -gt 0 ]] && echo 1 || echo 0)" ""

@@ -4,6 +4,37 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — 2026-12-30
+
+**This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
+*Tools → Site Health → Info → Server*. With PHP 8.3, ask your host to switch the site to 8.4 first. Until then your site
+stays on 0.4.0, which keeps working but gets no more updates, security fixes included.
+
+### Changed
+
+- **WordPress 6.7 or newer is required** (it was 6.4).
+- **PHP 8.4 or newer is required** (it was 8.3). Neither CMS installs this version on an older PHP.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
+
+### Added
+
+- **Notice of new versions on WordPress.** The plugins screen shows new releases, with WordPress's own "update now" and
+  automatic updates (off until you turn them on). The downloaded file must match the checksum of the release, or nothing
+  is installed. Versions up to 0.4.0 do not look for updates on WordPress: install this one by hand, once. Joomla already
+  shows new releases under *System → Update → Extensions*.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format).
+
+### Fixed
+
+- **A fault in the plugin no longer takes the page down.** After an interrupted update, for example, images keep YOOtheme's
+  own addresses and the PHP error log names the reason. Administrators of WordPress see a notice when the plugin could not
+  start. Running out of memory or time cannot be caught this way.
+- **Test mode never reaches visitors through a page cache.** Joomla's own page cache could store the page of a request with the
+  `X-Edge-Images` header and show it to everyone, or answer such a request with a page it had stored. It now leaves these
+  requests alone, and WordPress cache plugins are told the same (`DONOTCACHEPAGE`).
+- Joomla: the plugin's options accept only an `https://` address as the public URL of the bucket, as the field already said.
+- **Joomla shows when an update fixes a vulnerability**, also to a site that skipped the release with the fix.
+
 ## [0.4.0] — 2026-12-28
 
 New name, an optional R2 mode, and YOOtheme Pro 5.0.60 as the minimum. Tested with YOOtheme Pro
