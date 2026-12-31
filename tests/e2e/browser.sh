@@ -7,7 +7,7 @@
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
+cli="${PLAYWRIGHT_CLI:-playwright-cli}"
 work="$(mktemp -d)"
 mkdir "$work/.playwright" # its own workspace: other projects' browser sessions stay out of reach
 trap '(cd "$work" && "$cli" -s=edge-images close >/dev/null 2>&1) || true; rm -rf "${work:?}"' EXIT
