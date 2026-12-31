@@ -27,3 +27,15 @@ it('returns the fallback and logs one line', function (Closure $fault, string $c
     'a type error' => [fn() => (fn(int $n): int => $n)('x'), TypeError::class],
     'a message that is not UTF-8, longer than the limit' => [fn() => throw new LogicException(str_repeat("\xff\n", 400)), LogicException::class],
 ]);
+
+it('says what failed and where, cut at the limit', function () {
+    Guard::log('page', new RuntimeException('begin/' . str_repeat('a', 294) . 'cut', 5));
+    $here = __LINE__ - 1;
+
+    $line = (string) file_get_contents($this->log);
+    expect($line)->toContain('edgeimages {')->toContain('begin/a')
+        ->and(json_decode((string) strstr($line, '{'), true))->toBe([
+            'event' => 'failed', 'level' => 'error', 'where' => 'page', 'error' => 'RuntimeException',
+            'message' => 'begin/' . str_repeat('a', 294), 'at' => "GuardTest.php:{$here}",
+        ]);
+});

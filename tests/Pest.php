@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/Support/YoothemeFakes.php';
+require_once __DIR__ . '/Support/Site.php';
+
 use YooEdge\Http;
 use YooEdge\R2\Settings;
 
@@ -45,4 +48,22 @@ function edgeR2Transport(callable $answer, array &$log): void
 
         return $answer($method, $url) + ['type' => '', 'body' => '', 'error' => ''];
     });
+}
+
+/** Runs $test with a private marker dir and the PHP error log redirected to a temp file. */
+function edgeWithLog(callable $test): void
+{
+    $dir = sys_get_temp_dir() . '/edge-log-' . bin2hex(random_bytes(4));
+    mkdir($dir);
+    $log = $dir . '/php-error.log';
+    $previous = (string) ini_get('error_log');
+    ini_set('error_log', $log);
+
+    try {
+        $test($dir, $log);
+    } finally {
+        ini_set('error_log', $previous);
+        array_map('unlink', glob($dir . '/*') ?: []);
+        rmdir($dir);
+    }
 }

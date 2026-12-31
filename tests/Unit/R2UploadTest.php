@@ -233,3 +233,12 @@ it('pauses when an uploaded variant cannot be recorded', function () {
         ->and($log)->toHaveCount(1)
         ->and(Uploader::pausedUntil($dir, $now))->toBe(Uploader::BACKOFF_SECONDS);
 });
+
+it('knows nothing outside the folders of the image cache', function (string $path) {
+    $dir = edgeR2Dir();
+    file_put_contents("{$dir}/..txt", "../a.webp\n");
+    file_put_contents("{$dir}/zz.txt", "zz/a.webp\n");
+
+    expect((new Index($dir))->has($path))->toBeFalse()
+        ->and(fn() => (new Index($dir))->add($path))->toThrow(InvalidArgumentException::class);
+})->with(['../a.webp', 'zz/a.webp', 'aa/.htaccess', 'aa/b/c.webp', 'aa', '']);
