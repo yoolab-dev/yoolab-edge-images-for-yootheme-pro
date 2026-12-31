@@ -4,6 +4,8 @@ Serves YOOtheme Pro's resized images (thumbnails, srcset widths, WebP/AVIF) thro
 **Cloudflare Image Transformations** instead of generating them with GD on your server. For
 WordPress and Joomla. Code name: YOOedge. Not affiliated with YOOtheme GmbH.
 
+**Website:** [yoolab.dev/plugins/edge-images](https://yoolab.dev/plugins/edge-images/) · **Guide:** [yoolab.dev/docs/edge-images](https://yoolab.dev/docs/edge-images/)
+
 **Why:** YOOtheme writes ~6 variants per original into its cache folder (measured: 749 originals →
 4,507 files, 497 MB), generates them on the first visit, and its hashed URLs clash with page
 caches and CDNs. With this plugin the browser asks Cloudflare for
