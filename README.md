@@ -201,7 +201,7 @@ delivers it. The site itself does not have to be behind Cloudflare.
 - YOOtheme Pro **5.0.60 or later** (tested on 5.0.60). Below it the plugin stays inactive and images
   keep YOOtheme's own URLs: older versions have critical security holes (CVE-2026-102785 in the image
   handler, CVE-2026-154967 in GraphQL). WordPress admins see a notice; both CMSs say so under the setting.
-- PHP 8.4+, WordPress 6.7+ or Joomla 5.4/6.
+- PHP 8.4 or newer. WordPress 7.2 or newer, or Joomla 5.4.12 or newer on the 5.4 line and 6.2.2 or newer on Joomla 6.
 - Test/On: the site proxied by Cloudflare with **Images → Transformations → Enable for zone**.
   Free plan: 5,000 unique transformations/month (format/quality do not count), then $0.50/1,000.
 - Cache/R2: WordPress permalinks, or Joomla SEF URLs with URL rewriting.
