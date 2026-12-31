@@ -34,7 +34,7 @@ raise it when the score has risen by a whole percent.
 | Run | Mutants | Noticed | Survived | Not covered | Score |
 |---|---|---|---|---|---|
 | 2026-12-31, first | 1897 | 1209 | 343 | 345 | 63.73 % |
-| 2026-12-31, with a whole request, the operations, the settings and the published signature of AWS | 1899 | 1687 | 138 | 74 | 88.84 % |
+| 2026-12-31, with a whole request, the operations, the settings and the published signature of AWS | 1899 | 1687 | 136 | 76 | 88.84 % |
 
 ## When the score falls
 
@@ -48,23 +48,23 @@ A change came in without a test that would notice it going wrong.
 
 ## Survivors that stay
 
-**Not covered, 74.** All but three on lines PHP does not execute: constants, property defaults, the default of a parameter. Pest reports a
+**Not covered, 76.** All but five on lines PHP does not execute: constants, property defaults, the default of a parameter. Pest reports a
 mutant there as not covered whatever the tests do. What they hold is tested through the code that reads them: 100 MB and one
 byte more, 100 megapixels, 20 MB per upload, ten files, the pause of 300 seconds, each name of a setting, each place of a crop.
-The three: `fastcgi_finish_request()` and `litespeed_finish_request()` exist on those servers only, and a `return` in `Urls`
-that WordPress's function stands behind.
+The five: `fastcgi_finish_request()` and `litespeed_finish_request()` exist on those servers only, and a `return` in `Urls`
+that WordPress's function stands behind, and a cached picture PHP may not read (two), which no test can make for root, as `act` runs.
 
-**Survived, 138.** Read one by one on 2026-12-31. None changes which address a picture gets, what is signed, or what is refused:
+**Survived, 136.** Read one by one on 2026-12-31. None changes which address a picture gets, what is signed, or what is refused:
 
 | Kind | Mutants |
 |---|---|
-| A default nobody can see: `?? ''` → `?? 'PEST Mutator was here!'`, then read as a number, a hash or a fixed word | 24 |
+| A default nobody can see: `?? ''` → `?? 'PEST Mutator was here!'`, then read as a number, a hash or a fixed word | 23 |
 | Limits one off that mean the same or are only the length of a pause in the log (299 or 301 seconds), of a time-out (4 or 6 seconds), of a clipped text | 39 |
 | A cast that changes nothing: the value has that type already, or becomes text anyway | 17 |
 | `true` ↔ `false` where only the keys are read, or a file that cannot vanish between two lines | 14 |
 | The sentences under the setting: the text itself is not tested, that it is there is | 15 |
 | Locks, `fflush()`, `fclose()`, `ignore_user_abort()`: only two requests at the same moment could tell | 6 |
-| The rest: a `return` before code that comes to the same end, a slash cut twice, a type check before another one | 23 |
+| The rest: a `return` before code that comes to the same end, a slash cut twice, a type check before another one | 22 |
 
 ## Traps
 

@@ -361,12 +361,11 @@ describe('the copies to the bucket', function () {
         $site = edgeSite();
         $log = [];
         edgeR2Transport(fn() => ['status' => 200], $log);
-        $files = ['aa/empty.png', 'aa/none.png', 'aa/closed.png', 'aa/a.avif', 'aa/a.gif', 'aa/a.jpeg', 'aa/a.JPG', 'aa/a.png', 'aa/a.webp', 'aa/a.php'];
-        foreach (array_slice($files, 3) as $file) {
+        $files = ['aa/empty.png', 'aa/none.png', 'aa/a.avif', 'aa/a.gif', 'aa/a.jpeg', 'aa/a.JPG', 'aa/a.png', 'aa/a.webp', 'aa/a.php'];
+        foreach (array_slice($files, 2) as $file) {
             $site->file("cache/{$file}", $file);
         }
         $site->file('cache/aa/empty.png', '');
-        chmod($site->file('cache/aa/closed.png', 'nobody may read this'), 0);
 
         $done = Uploader::upload($files, new YooEdge\R2\Client(edgeR2Settings(), fn() => 1), new Index($site->root . '/i'), $site->root . '/cache/', fn() => 1, fn() => 0.0);
         expect($done)->toBe(['uploaded' => 6, 'failed' => ''])
