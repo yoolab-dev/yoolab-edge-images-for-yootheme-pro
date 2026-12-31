@@ -12,7 +12,7 @@ caches and CDNs. With this plugin the browser asks Cloudflare for
 `/cdn-cgi/image/width=768,height=480,fit=cover,format=webp,quality=85,onerror=redirect/<original>`
 and the server never generates a variant. Research: `../docs/research/2026-12-11-edge-images.md`.
 
-## Status — 0.5.0 (2026-12-30)
+## Status — 0.5.1 (2026-12-31)
 
 | Scope | State |
 |---|---|

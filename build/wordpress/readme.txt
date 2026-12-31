@@ -75,6 +75,9 @@ Cloudflare terms: https://www.cloudflare.com/website-terms/ · privacy policy: h
 
 == Upgrade Notice ==
 
+= 0.5.1 =
+Needs WordPress 7.2 or newer. The setting has a name for screen readers.
+
 = 0.5.0 =
 Needs PHP 8.4 or newer. A fault in the plugin no longer takes the page down.
 
@@ -84,6 +87,10 @@ New name and folder. Coming from 0.3.1 or older (GitHub): install and activate t
 == Changelog ==
 
 The full changelog is in CHANGELOG.md on GitHub: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro/blob/main/CHANGELOG.md
+
+= 0.5.1 =
+* Changed: requires WordPress 7.2 or newer (it was 6.7).
+* Fixed: the setting Edge Images has a name for screen readers, which said "combo box" and not which one.
 
 = 0.5.0 =
 * Requires PHP 8.4.
