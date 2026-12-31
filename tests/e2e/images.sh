@@ -2,7 +2,7 @@
 # Installs the built package on one of the lab's sites and checks every mode as a visitor sees it, with the plugin off as the
 # control. Leaves the plugin on, the page there and the setting on "cache". Start the lab first: tests/e2e/lab/setup.sh
 #
-# Usage: tests/e2e/images.sh <wordpress|joomla|joomla54> [version]   (default 0.0.0-dev, as built by bin/build.sh all)
+# Usage: tests/e2e/images.sh <site> [version]   (default 0.0.0-dev, as built by bin/build.sh all)
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -18,9 +18,8 @@ page_cache() { # <joomla site> <1|0>: the plugin System - Page Cache, starting e
 }
 probe=wp-content/mu-plugins/edgeimages-lab.php
 
-cms="$([[ $site == wordpress ]] && echo wordpress || echo joomla)"
-[[ "$site" == wordpress ]] && picture=/wp-content/uploads/lab-wide.jpg || picture=/images/lab-wide.jpg
-install_zip "$site" "$root/dist/$slug-$cms-$version.zip"
+[[ "$site" == wordpress* ]] && picture=/wp-content/uploads/lab-wide.jpg || picture=/images/lab-wide.jpg
+install_zip "$site" "$root/dist/$slug-$(cms "$site")-$version.zip" || check "$site installs the package: $said" false
 switch "$site" off
 fixtures "$site"
 look_at_files "$site" usual # a restart: PHP takes up to 2 s to see changed files
@@ -38,12 +37,12 @@ check "$site test, ordinary visitor" shows "$(get "$url")" native
 out="$(get -D "$headers" -H 'X-Edge-Images: 1' "$url")"
 check "$site test, with the header" shows "$out" edge
 check "$site test page stays out of shared caches" grep -qi '^cache-control:.*no-store' "$headers"
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     # What page cache plugins ask before they store a page.
-    compose exec -T wordpress sh -c "mkdir -p wp-content/mu-plugins && cat >$probe" <<<'<?php add_action("send_headers", fn() => header("X-Lab-Nocache: " . (defined("DONOTCACHEPAGE") ? "yes" : "no")));'
+    compose exec -T "$site" sh -c "mkdir -p wp-content/mu-plugins && cat >$probe" <<<'<?php add_action("send_headers", fn() => header("X-Lab-Nocache: " . (defined("DONOTCACHEPAGE") ? "yes" : "no")));'
     check "$site test page is marked for cache plugins" [ "$(header "$(answer -H 'X-Edge-Images: 1' "$url")" x-lab-nocache)" = yes ]
     check "$site other pages are not" [ "$(header "$(answer "$url")" x-lab-nocache)" = no ]
-    compose exec -T wordpress rm -f "$probe"
+    compose exec -T "$site" rm -f "$probe"
 else
     page_cache "$site" 1
     check "$site page cache, tester first" shows "$(get -H 'X-Edge-Images: 1' "$url")" edge

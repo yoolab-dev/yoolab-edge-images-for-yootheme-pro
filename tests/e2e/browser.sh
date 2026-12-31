@@ -3,7 +3,7 @@
 # fallback to the original here) and on "cache": every picture must appear, without a script error.
 # Run after images.sh, which installs the plugin and the page.
 #
-# Usage: tests/e2e/browser.sh <wordpress|joomla|joomla54>   needs playwright-cli (PLAYWRIGHT_CLI overrides its path)
+# Usage: tests/e2e/browser.sh <site>   needs playwright-cli (PLAYWRIGHT_CLI overrides its path)
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

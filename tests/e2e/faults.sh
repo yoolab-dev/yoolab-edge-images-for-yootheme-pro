@@ -3,12 +3,14 @@
 # fault is thrown at the start of one of the plugin's own functions, or a file is missing or cut short, in the lab's copy.
 # All of it is undone again, also when the script stops.
 #
-# Usage: tests/e2e/faults.sh <wordpress|joomla|joomla54>   (after images.sh, which installs the plugin and the page)
+# Usage: tests/e2e/faults.sh <site>   (after images.sh, which installs the plugin and the page)
+# On the two sites with the newest PHP a deprecation in the plugin fails this too, also on a path only a fault reaches.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 site="$1"
-plugin="${folder[$site]}"
+[[ -n "${base[$site]:-}" ]] || { echo "faults: unknown site '$site' ($all_sites)" >&2; exit 2; }
+plugin="$(folder "$site")"
 core=modules/yooedge
 url="$(page_url "$site")"
 
@@ -45,9 +47,11 @@ customizer() { # the setting in the panel, as the administrator gets it (WordPre
 }
 
 look_at_files "$site" always
+start="$(log_mark "$site")"
 set_mode "$site" on
 expect healthy edge
-[[ "$site" != wordpress ]] || check "$site healthy: the setting is in the panel" has "$(customizer)" image_urls,edge_images
+silent "$site" healthy "$start"
+[[ "$site" != wordpress* ]] || check "$site healthy: the setting is in the panel" has "$(customizer)" image_urls,edge_images
 while read -r file function stays; do
     inject "$core/src/$file.php" "$function" || { check "$site $file::$function exists" false; continue; }
     expect "fault in $file::$function" "$stays" '"event":"failed"'
@@ -61,7 +65,7 @@ ThemeVersion supported native
 Mode active native
 OriginFallback target edge
 FAULTS
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     inject "$core/src/CustomizerField.php" add
     check "$site fault in the setting: the panel stays, without it" [ "$(customizer | grep -c 'image_urls')$(customizer | grep -c edge_images)" = 10 ]
     repair
@@ -82,11 +86,11 @@ repair
 set_mode "$site" on
 
 mapfile -t files < <(cd "$root" && find "$core" -name '*.php' | sort)
-[[ "$site" == wordpress ]] || files+=(src/Extension/EdgeImages.php)
+[[ "$site" == wordpress* ]] || files+=(src/Extension/EdgeImages.php)
 for file in "${files[@]}" modules; do # an update that stopped halfway
     hide "$file"
     expect "without $file" native '"where":"boot"'
-    [[ "$site" != wordpress ]] || check "$site without $file: the owner is told" has "$(wp --user=admin eval 'do_action("admin_notices");')" 'could not start'
+    [[ "$site" != wordpress* ]] || check "$site without $file: the owner is told" has "$(wp --user=admin eval 'do_action("admin_notices");')" 'could not start'
     repair
 done
 for file in "${files[@]}"; do
@@ -99,4 +103,5 @@ for file in "${files[@]}"; do
     repair
 done
 expect repaired edge
+silent "$site" "through all faults, deprecations" "$start" Deprecated # a damaged file explains a warning, never a deprecation
 finish "$site faults"

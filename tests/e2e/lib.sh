@@ -1,18 +1,23 @@
 # shellcheck shell=bash disable=SC2034,SC2016
-# Shared by images.sh, faults.sh and upgrade.sh. Start the lab first: tests/e2e/lab/setup.sh
+# Shared by run.sh, images.sh, browser.sh, faults.sh and upgrade.sh. Start the lab first: tests/e2e/lab/setup.sh
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 slug=yoolab-edge-images-for-yootheme-pro
 lab=edgeimages-hardening-lab
-declare -A base=([wordpress]=http://localhost:8890 [joomla]=http://localhost:8891 [joomla54]=http://localhost:8892)
-declare -A database=([wordpress]=wordpress [joomla]=joomla6 [joomla54]=joomla54)
-declare -A folder=([wordpress]="wp-content/plugins/$slug" [joomla]=plugins/system/edgeimages [joomla54]=plugins/system/edgeimages)
+# A name that starts with "wordpress" is a WordPress site, any other a Joomla site. The last two run the newest PHP.
+all_sites="wordpress joomla joomla54 wordpress-php86 joomla-php85"
+declare -A base=([wordpress]=http://localhost:8890 [joomla]=http://localhost:8891 [joomla54]=http://localhost:8892
+    [wordpress-php86]=http://localhost:8893 [joomla-php85]=http://localhost:8894)
+declare -A database=([wordpress]=wordpress [joomla]=joomla6 [joomla54]=joomla54 [wordpress-php86]=wordpress86 [joomla-php85]=joomla85)
 failed=0
 passed=0
 
 compose() { "$here/lab/compose.sh" "$@"; }
-wp() { docker exec -i "$lab-wp-cli-1" wp "$@" 2>/dev/null; } # stays on: a new container per command takes a second
-prefix() { if [[ "$1" == wordpress ]]; then echo wp_; else compose exec -T "$1" php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;'; fi; }
+cms() { if [[ "$1" == wordpress* ]]; then echo wordpress; else echo joomla; fi; } # <site>
+folder() { if [[ "$1" == wordpress* ]]; then echo "wp-content/plugins/$slug"; else echo plugins/system/edgeimages; fi; } # <site>: the plugin's files
+wp() { wp_on "${site:-wordpress}" "$@"; } # on the site the script works on
+wp_on() { docker exec -i "$lab-wp-cli${1#wordpress}-1" wp "${@:2}" 2>/dev/null; } # <site> <arguments>; wp-cli stays on: a new container per command takes a second
+prefix() { if [[ "$1" == wordpress* ]]; then echo wp_; else compose exec -T "$1" php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;'; fi; }
 sql() { # <site> [statement]: the statement, or stdin; #__ is the site's prefix
     local statement="${2-}"
     [[ $# -gt 1 ]] || statement="$(cat)"
@@ -27,7 +32,7 @@ has() { [[ "$1" == *"$2"* ]]; }
 lacks() { [[ "$1" != *"$2"* ]]; }
 finish() { echo "$1: $passed passed, $([[ $failed == 0 ]] && echo "none failed" || echo "with failures")"; exit "$failed"; }
 
-page_url() { [[ "$1" == wordpress ]] && echo "${base[$1]}/images-lab/" || echo "${base[$1]}/component/content/article/images-lab?catid=2"; }
+page_url() { [[ "$1" == wordpress* ]] && echo "${base[$1]}/images-lab/" || echo "${base[$1]}/component/content/article/images-lab?catid=2"; }
 get() { curl -sL -g --max-time 60 -w '\nstatus=%{http_code}' "$@"; }
 count() { { grep -oE "$1" <<<"$2" || true; } | wc -l; }
 # Whose addresses the page's images have: edge (Cloudflare), cache (one stable address each), native (YOOtheme's own) or mixed.
@@ -51,7 +56,7 @@ image_of() { # <site> <html>: the first image made by this server, as an address
     [[ "$path" == http* ]] && echo "$path" || echo "${base[$1]}$path"
 }
 set_mode() { # <site> <''|test|on|cache|r2>: the setting as the customizer saves it
-    if [[ "$1" == wordpress ]]; then
+    if [[ "$1" == wordpress* ]]; then
         wp eval "\$c = json_decode((string) get_theme_mod('config'), true) ?: []; \$c['edge_images'] = '$2'; set_theme_mod('config', json_encode(\$c, JSON_UNESCAPED_SLASHES));" >/dev/null
     else
         compose exec -T -e MODE="$2" "$1" php -r '
@@ -65,10 +70,10 @@ set_mode() { # <site> <''|test|on|cache|r2>: the setting as the customizer saves
 }
 fixtures() { # <site>: clean addresses, two pictures and a page of image elements
     local pictures=images
-    [[ "$1" != wordpress ]] || pictures=wp-content/uploads
-    if [[ "$1" == wordpress ]]; then
+    [[ "$1" != wordpress* ]] || pictures=wp-content/uploads
+    if [[ "$1" == wordpress* ]]; then
         wp option update permalink_structure '/%postname%/' >/dev/null
-        compose exec -T wordpress sh -c 'printf "RewriteEngine On\nRewriteBase /\nRewriteRule ^index\\.php$ - [L]\nRewriteCond %%{REQUEST_FILENAME} !-f\nRewriteCond %%{REQUEST_FILENAME} !-d\nRewriteRule . /index.php [L]\n" >.htaccess'
+        compose exec -T "$1" sh -c 'printf "RewriteEngine On\nRewriteBase /\nRewriteRule ^index\\.php$ - [L]\nRewriteCond %%{REQUEST_FILENAME} !-f\nRewriteCond %%{REQUEST_FILENAME} !-d\nRewriteRule . /index.php [L]\n" >.htaccess'
         wp rewrite flush >/dev/null
     else
         compose exec -T "$1" sh -c 'cp htaccess.txt .htaccess; chmod u+w configuration.php; sed -i "s/\$sef = .*/\$sef = true;/; s/\$sef_rewrite = .*/\$sef_rewrite = true;/" configuration.php; chown www-data: .htaccess configuration.php'
@@ -84,22 +89,34 @@ fixtures() { # <site>: clean addresses, two pictures and a page of image element
     compose exec -T "$1" sh -c "chown -R www-data: '$pictures'"
     python3 -I "$here/pages.py" "$1" | sql "$1"
 }
-install_zip() { # <site> <zip on this machine>, through the CMS's own installer
-    if [[ "$1" == wordpress ]]; then
-        compose cp "$2" wordpress:/var/www/html/plugin-test.zip >/dev/null 2>&1
-        wp plugin install /var/www/html/plugin-test.zip --force --activate >/dev/null
-        compose exec -T wordpress rm -f plugin-test.zip
+install_zip() { # <site> <zip on this machine>, through the CMS's own installer; $said is what the installer answered
+    local status=0
+    said=
+    if [[ "$1" == wordpress* ]]; then
+        compose cp "$2" "$1:/var/www/html/edgeimages-test.zip" >/dev/null 2>&1
+        said="$(docker exec -i "$lab-wp-cli${1#wordpress}-1" wp plugin install /var/www/html/edgeimages-test.zip --force --activate 2>&1)" || status=$?
+        compose exec -T "$1" rm -f edgeimages-test.zip
     else
         compose cp "$2" "$1:/var/www/html/tmp/plugin.zip" >/dev/null 2>&1
         compose exec -T "$1" chown -R www-data: tmp
-        compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n >/dev/null
+        said="$(compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n 2>&1)" || status=$?
     fi
+    return "$status"
 }
 switch() { # <site> <on|off>; Joomla in the database, because 5.4 has no extension:enable command
-    if [[ "$1" == wordpress ]]; then
+    if [[ "$1" == wordpress* ]]; then
         wp plugin "$([[ $2 == on ]] && echo activate || echo deactivate)" "$slug" >/dev/null || true
     else
         sql "$1" "UPDATE #__extensions SET enabled = $([[ $2 == on ]] && echo 1 || echo 0) WHERE element = 'edgeimages' AND folder = 'system'"
+    fi
+}
+runs() { # <site>: the versions under test, for the record of a run
+    if [[ "$1" == wordpress* ]]; then
+        echo "$1: WordPress $(wp_on "$1" core version), YOOtheme Pro $(wp_on "$1" theme get yootheme --field=version), PHP $(compose exec -T "$1" php -r 'echo PHP_VERSION;')"
+    else
+        # shellcheck disable=SC2016 # PHP code
+        compose exec -T "$1" php -r 'define("_JEXEC", 1); require "libraries/src/Version.php";
+            echo $argv[1], ": Joomla ", (new Joomla\CMS\Version())->getShortVersion(), ", YOOtheme Pro ", simplexml_load_file("templates/yootheme/templateDetails.xml")->version, ", PHP ", PHP_VERSION, "\n";' "$1"
     fi
 }
 log_mark() { # <site>: writes a line of its own into the site's log, and prints it
@@ -121,6 +138,16 @@ log_since() { # <site> <that line>: what the web server and PHP logged after it.
     done
     echo "FAIL $1: the log does not show the lines written into it" >&2
     return 1
+}
+silent() { # <site> <when> <a line of log_mark> [kinds]: since then PHP reported nothing about this plugin (its files, its name).
+    # Counted: every kind, or only those named. What PHP says about other code is printed as a note. Only the sites on the
+    # newest PHP report everything; the others keep their images' list, without notices and deprecations.
+    local said ours kinds="${4:-Deprecated|Notice|Warning|Fatal error|Parse error|Recoverable fatal error}"
+    said="$(log_since "$1" "$3" | { grep -oE 'PHP (Deprecated|Notice|Warning|Fatal error|Parse error|Recoverable fatal error):.*' || true; } | sed -E 's/, referer: .*//' | sort | uniq -c | sort -rn)"
+    ours="$({ grep -iE 'edge.?images|yooedge' || true; } <<<"$said" | { grep -E "PHP ($kinds):" || true; })"
+    { grep -viE 'edge.?images|yooedge' || true; } <<<"$said" | sed -E "/^\$/d; s/^ *([0-9]+) /note $1 $2, PHP about other code, \\1 times: /" | cut -c1-400
+    check "$1 $2: PHP reports nothing about the plugin" [ -z "$ours" ]
+    [[ -z "$ours" ]] || sed -E 's/^ *([0-9]+) /    \1 times: /' <<<"$ours" | cut -c1-600
 }
 look_at_files() { # <site> <always|usual>: PHP looks at changed files every 2 s; a script that changes them all the time lets it look at every request.
     # Everything else runs with that default, as real sites do: it counts in the load test and in an update.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Writes the test page into a lab site: a page (Joomla: article) with builder elements that show resized pictures.
 
-Usage: pages.py <wordpress|joomla|joomla54>   prints the SQL statements; lib.sh's sql() runs them.
+Usage: pages.py <site>   prints the SQL statements; lib.sh's sql() runs them.
 """
 import json
 import sys
 
-wordpress = sys.argv[1] == "wordpress"
+wordpress = sys.argv[1].startswith("wordpress")
 folder = "wp-content/uploads" if wordpress else "images"
 
 
