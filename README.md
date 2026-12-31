@@ -232,21 +232,37 @@ estimate and upload list; safe to delete) and, in R2 mode, the objects in your b
 ## Develop
 
 ```bash
-composer install           # dev tools only; versions locked (same as dark-mode)
-composer check             # pint + phpstan level 10 + pest
+composer install && npm ci # dev tools only, versions locked; npm: axe-core for the browser checks, nothing of it is shipped
+composer check             # pint + phpstan level 10 (both Joomla lines) + pest
+composer mutate            # do the unit tests notice a wrong core? One to two minutes, see below
 bin/build.sh               # dist/yoolab-edge-images-for-yootheme-pro-{wordpress,joomla}-<VERSION>.zip, the Joomla update
                            # feed (…-joomla-update.xml), the WordPress one (…-wordpress-update.json), SBOMs + SHA256SUMS:
                            # attach every file to the release
-tests/e2e/lab/setup.sh     # WordPress :8890, Joomla 6 :8891, Joomla 5.4 :8892 with YOOtheme Pro
-tests/e2e/run.sh           # every mode on the three sites, a browser (BROWSER=firefox|webkit) and injected faults
-tests/e2e/upgrade.sh       # 0.4.0 → this version → a later one through each CMS's updater, and a changed zip
+tests/e2e/lab/setup.sh     # WordPress :8890, Joomla 6 :8891, Joomla 5.4 :8892 with YOOtheme Pro; WordPress and Joomla 6 once
+                           # more on the newest PHP, :8893 and :8894
+tests/e2e/run.sh           # every mode on the five sites, a browser (BROWSER=firefox|webkit), the keyboard, axe-core and
+                           # injected faults; PHP must report nothing about the plugin
+tests/e2e/upgrade.sh       # 0.5.0 → this version → a later one through each CMS's updater, and a changed zip
 dev/clean-install.sh       # installs both zips on a fresh WordPress + Joomla and smoke-tests them
 tests/sandbox/run.sh       # integration test on the shared sandbox (see the script header)
 ```
 
-CI (`.github/workflows/ci.yml`) runs `composer check` and the build only: the integration suites
-need YOOtheme Pro (commercial) and a real zone, so they stay local. Run the job locally with
-`act -j check` before pushing.
+How to run the checks against real sites: [`tests/e2e/README.md`](tests/e2e/README.md).
+
+- **PHPStan** reads the CMSs' own code: WordPress from `php-stubs/wordpress-stubs`, Joomla's libraries of every line it still
+  maintains through `bin/joomla-source.sh`, one run per line. Only YOOtheme's signatures are written by hand (`stubs/`).
+- **A deprecation or a notice fails the unit tests**, on every PHP; CI also runs them on the newest one.
+- **Mutation testing:** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a call
+  is removed) and runs the unit tests against each of some 1900 changes. A run below the minimum in `tests/mutation/settings`
+  fails: a change came without a test that would notice it going wrong. How to read it, and which changes are known to stay:
+  [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and in CI in its own job.
+- **At a release:** the WordPress version of `php-stubs/wordpress-stubs`, and the version and checksum of each Joomla line at the
+  top of `bin/joomla-source.sh`. That script, the mutation runner and the tests of the update notice are the same files in every
+  Yoolab plugin, generated from one source.
+
+CI (`.github/workflows/ci.yml`) runs `composer check`, the build, the unit tests on the newest PHP and the mutation tests: the
+integration suites need YOOtheme Pro (commercial) and a real zone, so they stay local. Run a job locally with `act -j check`
+before pushing.
 
 Live Cloudflare comparison (needs a zone and a temporary tunnel): `poc/cloudflare/` and
 `poc/README.md`. `poc/` is the proof of concept and is not packaged.

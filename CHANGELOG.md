@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **WordPress 7.2 or newer is required** (it was 6.7): only the newest WordPress version is supported from now on. A site below
+  it keeps the version it has and gets no more updates of this plugin, security fixes included, until WordPress is updated.
+  PHP 8.4 stays.
+- **Joomla 5.4.12 or newer on Joomla 5, 6.2.2 or newer on Joomla 6:** the installer now checks it, and refuses an older one with
+  a message that names the version it needs. The update is no longer offered to a site on Joomla 6.0 or 6.1, lines Joomla no
+  longer maintains.
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; it was checked against signatures written by hand. Nothing changes on your site.
+- Development: the browser checks now compare the page with the plugin off and on: each picture must keep its alternative text and
+  its size, the Tab key must stop at the same places, and axe-core may find nothing more. In Chrome, Firefox and WebKit.
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 1900 small faults into the core and the
+  update notice, one at a time, and fails when the tests notice fewer than 88 % of them.
+- Development: a deprecation or a notice now fails the unit tests on every PHP, and CI runs them on the newest one too. The test
+  lab has two more sites, WordPress on PHP 8.6 and Joomla 6 on PHP 8.5; the checks run on all five and fail when PHP reports
+  anything about the plugin. The lab's images and the one of the mutation run get their updates like every other dependency.
+- Development: a browser run in which Chrome lost files to a change in the machine's network is void and is repeated.
+
+### Fixed
+
+- **The setting *Edge Images* has a name for screen readers.** They said "combo box" and not which one.
+
 ## [0.5.0] — 2026-12-30
 
 **This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
