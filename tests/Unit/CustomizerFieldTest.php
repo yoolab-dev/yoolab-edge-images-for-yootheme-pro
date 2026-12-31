@@ -27,3 +27,12 @@ it('completes a path with the site scheme and host for the zone check', function
         ->and(CustomizerField::absolute('https://cdn.example/p.png', 'https://example.com/'))->toBe('https://cdn.example/p.png')
         ->and(CustomizerField::absolute('/p.png', ''))->toBe('/p.png');
 });
+
+/** The name a screen reader says for the select; YOOtheme gives one to a text field only. */
+it('names its select', function () {
+    $field = CustomizerField::field();
+
+    expect($field['type'])->toBe('select')
+        ->and($field['attrs'])->toBe(['aria-label' => 'Edge Images'])
+        ->and($field['label'])->toBe('Edge Images');
+});

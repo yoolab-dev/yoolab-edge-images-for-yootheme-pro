@@ -19,6 +19,8 @@ use function YOOtheme\app;
 final class CustomizerField
 {
     public const NAME = 'edge_images';
+    /** A product name: the same in every language. */
+    private const LABEL = 'Edge Images';
     /** Public site root URL, set by the CMS adapters (YOOtheme only keeps the base path). */
     public const SITE_URL_KEY = 'edgeimages.siteUrl';
     private const FIELDS = 'customizer.panels.advanced.fields';
@@ -178,11 +180,13 @@ final class CustomizerField
             : null;
     }
 
-    /** @return array{label: string, description: string, type: string, options: array<string, string>} */
+    /** @return array{label: string, attrs: array<string, string>, description: string, type: string, options: array<string, string>} */
     public static function field(): array
     {
         return [
-            'label' => 'Edge Images',
+            'label' => self::LABEL,
+            // YOOtheme names a text field, not a select: a screen reader would say "combo box" and not which one.
+            'attrs' => ['aria-label' => self::LABEL],
             'description' => 'Test/On serve resized images through Cloudflare Image Transformations instead of'
                 . ' generating them on this server; enable Transformations for the zone in Cloudflare first.'
                 . ' Test only changes requests that send the X-Edge-Images header.'
