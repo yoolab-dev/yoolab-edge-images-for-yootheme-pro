@@ -8,7 +8,7 @@ set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 site="$1"
-cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
+cli="${PLAYWRIGHT_CLI:-playwright-cli}"
 session="edge-images-$$" # its own, so the sites can be tested at the same time
 work="$(mktemp -d)"
 mkdir "$work/.playwright" # its own workspace: other projects' browser sessions stay out of reach

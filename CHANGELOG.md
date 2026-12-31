@@ -65,7 +65,7 @@ New name, an optional R2 mode, and YOOtheme Pro 5.0.60 as the minimum. Tested wi
   the plugin stays inactive and images keep YOOtheme's own URLs. A notice in the WordPress admin
   and a text under the setting (both CMSs) say why.
 - **Requires PHP 8.3 or newer** (was 8.1). PHP 8.1 is out of support and 8.2 ends on 2026-12-31. WordPress refuses to activate the plugin on older PHP (`Requires PHP`); on Joomla the installer now refuses to install or update it there.
-- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+- **Author:** now stated in the WordPress plugin header and the
   Joomla manifest, which showed no author before.
 
 ## [0.3.1] — 2026-12-11
