@@ -5,7 +5,7 @@ zips are read from the nearest `yootheme/` folder above the repository (or `YOOT
 
 ```bash
 tests/e2e/lab/setup.sh                       # WordPress :8890, Joomla 6 :8891, Joomla 5.4 :8892, all on PHP 8.4
-[BROWSER=firefox|webkit] tests/e2e/run.sh    # images.sh, browser.sh; in Chrome faults.sh too
+[BROWSER=firefox|webkit] tests/e2e/run.sh    # images.sh, browser.sh; in Chrome faults.sh too; the sites at the same time
 bin/build.sh all 0.5.0 && VERSION=0.5.0 tests/e2e/upgrade.sh
 tests/e2e/lab/compose.sh down -v             # remove the lab
 ```

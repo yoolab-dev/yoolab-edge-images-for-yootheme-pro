@@ -15,7 +15,7 @@ url="$(page_url "$site")"
 repair() { # puts every changed or hidden file back
     compose exec -T "$site" sh -c "find $plugin -depth -name '*.fault' | while read -r f; do rm -rf \"\${f%.fault}\"; mv \"\$f\" \"\${f%.fault}\"; done"
 }
-trap repair EXIT
+trap 'repair || true; look_at_files "$site" usual' EXIT
 inject() { # <file> <function>
     # shellcheck disable=SC2016 # PHP code
     compose exec -T "$site" php -r '
@@ -28,12 +28,10 @@ hide() { compose exec -T "$site" mv "$plugin/$1" "$plugin/$1.fault"; }
 cut_short() { compose exec -T "$site" sh -c "mv '$plugin/$1' '$plugin/$1.fault' && head -c \$((\$(wc -c <'$plugin/$1.fault') / 2)) '$plugin/$1.fault' >'$plugin/$1'"; }
 expect() { # <name> <kind of addresses> [text in the log]: one page view, its images and the log
     local out log since
-    sleep 3 # OPcache looks at files again every 2 s
-    since="$(now)"
+    since="$(log_mark "$site")"
     out="$(get "$url")"
     check "$site $1: $(kind "$out"), ${out##*status=}" shows "$out" "$2"
     [[ "$2" != native ]] || check "$site $1: its images answer" has "$(curl -s -g -o /dev/null -w '%{http_code} %{content_type}' "$(image_of "$site" "$out")")" '200 image/'
-    sleep 1
     log="$(log_since "$site" "$since")"
     check "$site $1: no fatal error" lacks "$log" 'PHP Fatal'
     if [[ -n "${3:-}" ]]; then
@@ -46,6 +44,7 @@ customizer() { # the setting in the panel, as the administrator gets it (WordPre
     wp eval 'YOOtheme\Event::emit("customizer.init"); echo implode(",", array_keys(YOOtheme\app(YOOtheme\Config::class)->get("customizer.panels.advanced.fields") ?: []));'
 }
 
+look_at_files "$site" always
 set_mode "$site" on
 expect healthy edge
 [[ "$site" != wordpress ]] || check "$site healthy: the setting is in the panel" has "$(customizer)" image_urls,edge_images
@@ -76,7 +75,6 @@ new_image() { # a picture made for this request, by the CMS: its status, type an
 }
 check "$site healthy: a new image may be kept for a year" has "$(new_image)" immutable
 inject "$core/src/CacheHeaders.php" mark
-sleep 3
 out="$(new_image)"
 check "$site fault in CacheHeaders::mark: the image comes all the same" has "$out" 'image/'
 check "$site fault in CacheHeaders::mark: with YOOtheme's own lifetime" lacks "$out" immutable
@@ -101,4 +99,4 @@ for file in "${files[@]}"; do
     repair
 done
 expect repaired edge
-finish
+finish "$site faults"

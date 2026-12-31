@@ -86,7 +86,7 @@ for site in $sites; do
     check "$site $from installed" [ "$(installed "$site")" = "$from active" ]
     check "$site $from serves the images" works "$site"
 
-    since="$(now)"
+    since="$(log_mark "$site")"
     install_zip "$site" "$root/dist/$slug-$kind-$version.zip"
     sleep 3
     check "$site $version installed over it, still on" [ "$(installed "$site")" = "$version active" ]
@@ -115,7 +115,7 @@ PHP
         row="$(wp --user=admin eval 'require_once ABSPATH . "wp-admin/includes/admin.php"; set_current_screen("plugins"); $file = "yoolab-edge-images-for-yootheme-pro/yoolab-edge-images-for-yootheme-pro.php"; wp_plugin_update_row($file, get_plugins()[$file]);')"
         check "$site shows the notice on the plugins screen" grep -qE 'There is a new version of Yoolab Edge Images' <<<"$row"
         compose exec -T wordpress sh -c "echo changed >> release-test/$slug-wordpress-$later.zip"
-        compose run --rm -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
+        compose exec -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
         check "$site refuses a zip that does not match" has "$(cat "$work/out.txt")" 'does not match the checksum'
         check "$site keeps $version then" [ "$(installed "$site")" = "$version active" ]
         publish "$site"
@@ -137,7 +137,8 @@ PHP
     check "$site layouts untouched by the update" [ "$(layouts "$site")" = "$before" ]
     check "$site serves the images after the update" works "$site"
     check "$site setting kept by the update" [ "$(setting "$site")" = on ]
-    errors="$(log_since "$site" "$since" | grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' | grep -iE "edge.?images|yooedge" || true)"
+    logged="$(log_since "$site" "$since")"
+    errors="$(grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' <<<"$logged" | grep -iE "edge.?images|yooedge" || true)"
     check "$site no PHP errors from the plugin ${errors:0:600}" [ -z "$errors" ]
 done
-finish
+finish upgrade
