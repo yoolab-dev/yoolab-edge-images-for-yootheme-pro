@@ -8,7 +8,9 @@
 # Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [all|"<site> <site>..."]   (several sites: at the same time)
 #   Sites: wordpress joomla joomla54 wordpress-php86 joomla-php85 (all: these five)
 # PLAYWRIGHT_CLI must drive that browser; for Firefox and WebKit "gate.sh record" sets it.
-# VERSION=0.5.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
+# LANE=<n>: on a copy of the lab (lab/compose.sh), so that several browsers can run at the same time.
+# BUILT=1: dist/ holds the build already; needed then, because they share it. VERSION=0.5.0 tests the zips of that version
+# already in dist/ instead of 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -20,7 +22,7 @@ if [[ "$browser" != chrome && -z "${PLAYWRIGHT_CLI:-}" ]]; then
     echo "run: BROWSER=$browser needs PLAYWRIGHT_CLI, or this would test Chrome again" >&2
     exit 2
 fi
-[[ -n "${VERSION:-}" ]] || "$root/bin/build.sh" all 0.0.0-dev >/dev/null
+[[ -n "${BUILT:-}${VERSION:-}" ]] || "$root/bin/build.sh" all 0.0.0-dev >/dev/null # the sites share dist/
 export VERSION="${VERSION:-0.0.0-dev}"
 if [[ "$sites" == *" "* ]]; then
     # shellcheck disable=SC2086 # one word per site

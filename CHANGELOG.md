@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.5.1] — 2026-12-31
+## [0.5.1] — 2027-01-01
 
 ### Changed
 
@@ -24,6 +24,7 @@ All notable changes to this project are documented here. The format follows
   lab has two more sites, WordPress on PHP 8.6 and Joomla 6 on PHP 8.5; the checks run on all five and fail when PHP reports
   anything about the plugin. The lab's images and the one of the mutation run get their updates like every other dependency.
 - Development: a browser run in which Chrome lost files to a change in the machine's network is void and is repeated.
+- Development: the browsers and the upgrade test can run at the same time, each on its own copy of the lab (`LANE=<n>`).
 
 ### Fixed
 

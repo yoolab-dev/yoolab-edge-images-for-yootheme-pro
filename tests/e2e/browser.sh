@@ -16,7 +16,7 @@ site="$1"
 steps="${2:-every}"
 [[ "$steps" =~ ^(look|a11y|settings|every)$ ]] || { echo "browser: unknown step '$steps'" >&2; exit 2; }
 cli="${PLAYWRIGHT_CLI:-playwright-cli}"
-session="edge-images-$$" # its own, so the sites can be tested at the same time
+session="edge-images${LANE:+-$LANE}-$$" # its own, so the sites can be tested at the same time
 work="$(mktemp -d)"
 mkdir "$work/.playwright" # its own workspace: other projects' browser sessions stay out of reach
 off= # the accessibility test has switched the plugin off
@@ -34,7 +34,7 @@ watched() { # the test on stdin; prints it wrapped, so that a void run ends in "
 async page => {
   const dropped = [];
   page.e2eWatch = context => context.on('requestfailed', request => {
-    if (request.failure()?.errorText === 'net::ERR_NETWORK_CHANGED' && request.url().startsWith('http://localhost:')) dropped.push(request.url());
+    if (request.failure()?.errorText === 'net::ERR_NETWORK_CHANGED' && /^http:\/\/(localhost|127\.0\.0\.\d+):/.test(request.url())) dropped.push(request.url());
   });
   page.e2eWatch(page.context());
   const test =

@@ -19,6 +19,16 @@ tests/e2e/lab/compose.sh stop                # stop the lab; "down -v" removes i
 | `wordpress-php86` | http://localhost:8893 | 8.6, the newest; it reports everything |
 | `joomla-php85` | http://localhost:8894, Joomla 6 | 8.5, the newest of Joomla's image; it reports everything |
 
+**Several runs at the same time** need a copy of the lab each, because a run changes the sites' settings and files. `LANE=<1 to 9>`
+before each command gives one, with the same ports on 127.0.0.2, 127.0.0.3, …; `BUILT=1` uses the build in `dist/`, which they share:
+
+```bash
+bin/build.sh all 0.0.0-dev
+LANE=1 tests/e2e/lab/setup.sh && LANE=1 BUILT=1 tests/e2e/run.sh        # in one terminal
+LANE=2 tests/e2e/lab/setup.sh && LANE=2 BUILT=1 tests/e2e/upgrade.sh    # in another
+LANE=1 tests/e2e/lab/compose.sh down -v                                 # removes that copy
+```
+
 On every site `run.sh` fails when PHP reported anything about the plugin meanwhile. Only the last two sites also report
 deprecations and notices: the official images hide them.
 
