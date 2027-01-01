@@ -31,12 +31,27 @@ namespace Joomla\CMS {
         /** @var list<array{string, string}> */
         public static array $messages = [];
 
+        /** @var list<array{string, string}> the language files the script asked for, and where */
+        public static array $loaded = [];
+
         public static function getApplication(): object
         {
             return new class {
                 public function enqueueMessage(string $message, string $type = 'message'): void
                 {
                     Factory::$messages[] = [$message, $type];
+                }
+
+                public function getLanguage(): object
+                {
+                    return new class {
+                        public function load(string $extension, string $base): bool
+                        {
+                            Factory::$loaded[] = [$extension, $base];
+
+                            return true;
+                        }
+                    };
                 }
             };
         }

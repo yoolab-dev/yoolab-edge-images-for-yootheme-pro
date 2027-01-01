@@ -41,7 +41,9 @@ return new class () implements InstallerScriptInterface {
             return true;
         }
 
-        // The texts are in language/<tag>/*.sys.ini; Joomla loads the package's own before it calls this.
+        // Joomla's console looks for these texts beside the package's folder, not in it, and would show their keys.
+        Factory::getApplication()->getLanguage()->load('plg_system_edgeimages.sys', __DIR__);
+
         $problems = [];
         if (PHP_VERSION_ID < 80400) {
             $problems[] = Text::sprintf('PLG_SYSTEM_EDGEIMAGES_NEEDS_VERSION', 'PHP', '8.4', PHP_VERSION);
