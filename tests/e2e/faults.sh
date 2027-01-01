@@ -3,19 +3,21 @@
 # fault is thrown at the start of one of the plugin's own functions, or a file is missing or cut short, in the lab's copy.
 # All of it is undone again, also when the script stops.
 #
-# Usage: tests/e2e/faults.sh <wordpress|joomla|joomla54>   (after images.sh, which installs the plugin and the page)
+# Usage: tests/e2e/faults.sh <site>   (after images.sh, which installs the plugin and the page)
+# On the two sites with the newest PHP a deprecation in the plugin fails this too, also on a path only a fault reaches.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 site="$1"
-plugin="${folder[$site]}"
+[[ -n "${base[$site]:-}" ]] || { echo "faults: unknown site '$site' ($all_sites)" >&2; exit 2; }
+plugin="$(folder "$site")"
 core=modules/yooedge
 url="$(page_url "$site")"
 
 repair() { # puts every changed or hidden file back
     compose exec -T "$site" sh -c "find $plugin -depth -name '*.fault' | while read -r f; do rm -rf \"\${f%.fault}\"; mv \"\$f\" \"\${f%.fault}\"; done"
 }
-trap repair EXIT
+trap 'repair || true; look_at_files "$site" usual' EXIT
 inject() { # <file> <function>
     # shellcheck disable=SC2016 # PHP code
     compose exec -T "$site" php -r '
@@ -28,12 +30,10 @@ hide() { compose exec -T "$site" mv "$plugin/$1" "$plugin/$1.fault"; }
 cut_short() { compose exec -T "$site" sh -c "mv '$plugin/$1' '$plugin/$1.fault' && head -c \$((\$(wc -c <'$plugin/$1.fault') / 2)) '$plugin/$1.fault' >'$plugin/$1'"; }
 expect() { # <name> <kind of addresses> [text in the log]: one page view, its images and the log
     local out log since
-    sleep 3 # OPcache looks at files again every 2 s
-    since="$(now)"
+    since="$(log_mark "$site")"
     out="$(get "$url")"
     check "$site $1: $(kind "$out"), ${out##*status=}" shows "$out" "$2"
     [[ "$2" != native ]] || check "$site $1: its images answer" has "$(curl -s -g -o /dev/null -w '%{http_code} %{content_type}' "$(image_of "$site" "$out")")" '200 image/'
-    sleep 1
     log="$(log_since "$site" "$since")"
     check "$site $1: no fatal error" lacks "$log" 'PHP Fatal'
     if [[ -n "${3:-}" ]]; then
@@ -46,9 +46,12 @@ customizer() { # the setting in the panel, as the administrator gets it (WordPre
     wp eval 'YOOtheme\Event::emit("customizer.init"); echo implode(",", array_keys(YOOtheme\app(YOOtheme\Config::class)->get("customizer.panels.advanced.fields") ?: []));'
 }
 
+look_at_files "$site" always
+start="$(log_mark "$site")"
 set_mode "$site" on
 expect healthy edge
-[[ "$site" != wordpress ]] || check "$site healthy: the setting is in the panel" has "$(customizer)" image_urls,edge_images
+silent "$site" healthy "$start"
+[[ "$site" != wordpress* ]] || check "$site healthy: the setting is in the panel" has "$(customizer)" image_urls,edge_images
 while read -r file function stays; do
     inject "$core/src/$file.php" "$function" || { check "$site $file::$function exists" false; continue; }
     expect "fault in $file::$function" "$stays" '"event":"failed"'
@@ -62,7 +65,7 @@ ThemeVersion supported native
 Mode active native
 OriginFallback target edge
 FAULTS
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     inject "$core/src/CustomizerField.php" add
     check "$site fault in the setting: the panel stays, without it" [ "$(customizer | grep -c 'image_urls')$(customizer | grep -c edge_images)" = 10 ]
     repair
@@ -76,7 +79,6 @@ new_image() { # a picture made for this request, by the CMS: its status, type an
 }
 check "$site healthy: a new image may be kept for a year" has "$(new_image)" immutable
 inject "$core/src/CacheHeaders.php" mark
-sleep 3
 out="$(new_image)"
 check "$site fault in CacheHeaders::mark: the image comes all the same" has "$out" 'image/'
 check "$site fault in CacheHeaders::mark: with YOOtheme's own lifetime" lacks "$out" immutable
@@ -84,11 +86,11 @@ repair
 set_mode "$site" on
 
 mapfile -t files < <(cd "$root" && find "$core" -name '*.php' | sort)
-[[ "$site" == wordpress ]] || files+=(src/Extension/EdgeImages.php)
+[[ "$site" == wordpress* ]] || files+=(src/Extension/EdgeImages.php)
 for file in "${files[@]}" modules; do # an update that stopped halfway
     hide "$file"
     expect "without $file" native '"where":"boot"'
-    [[ "$site" != wordpress ]] || check "$site without $file: the owner is told" has "$(wp --user=admin eval 'do_action("admin_notices");')" 'could not start'
+    [[ "$site" != wordpress* ]] || check "$site without $file: the owner is told" has "$(wp --user=admin eval 'do_action("admin_notices");')" 'could not start'
     repair
 done
 for file in "${files[@]}"; do
@@ -101,4 +103,5 @@ for file in "${files[@]}"; do
     repair
 done
 expect repaired edge
-finish
+silent "$site" "through all faults, deprecations" "$start" Deprecated # a damaged file explains a warning, never a deprecation
+finish "$site faults"

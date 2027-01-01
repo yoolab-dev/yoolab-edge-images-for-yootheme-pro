@@ -46,3 +46,19 @@ it('parses URLs like parse_url', function () {
         ->and(Urls::parse('https://example.com:8443/a')['port'] ?? null)->toBe(8443)
         ->and(Urls::parse('/cdn-cgi/image/w=1/p.png', PHP_URL_HOST))->toBeNull();
 });
+
+it('answers in the same shape without a client, and asks for three seconds by itself', function () {
+    expect(Http::request('PUT', 'https://a.example/', [], 'x', 1))->toBe(['status' => 0, 'type' => '', 'body' => '', 'error' => 'no HTTP client registered by the CMS adapter']);
+
+    $limit = null;
+    Http::useTransport(function (string $method, string $url, array $headers, string $body, int $timeout) use (&$limit): array {
+        $limit = $timeout;
+
+        return ['status' => 200, 'type' => '', 'body' => 'abc', 'error' => ''];
+    });
+    expect(Http::get('https://a.example/')['body'])->toBe('abc')->and($limit)->toBe(3);
+});
+
+it('gives nothing for an address nobody can read', function () {
+    expect(Urls::parse('http:///x'))->toBeFalse();
+});

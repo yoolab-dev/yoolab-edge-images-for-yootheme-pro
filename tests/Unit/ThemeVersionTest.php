@@ -18,7 +18,14 @@ it('refuses YOOtheme Pro below the minimum and unknown versions', function (mixe
     ['5.1.0', true],
 ]);
 
-it('says which version is needed and which one runs', function () {
-    expect(ThemeVersion::message('5.0.59'))->toContain(ThemeVersion::MINIMUM)->toContain('5.0.59')
-        ->and(ThemeVersion::message(null))->toContain('an unknown version');
-});
+it('says which version is needed and which one runs', function (mixed $version, string $named) {
+    expect(ThemeVersion::message($version))->toBe(
+        "Yoolab Edge Images for YOOtheme Pro is inactive: it needs YOOtheme Pro 5.0.60 or later, and this site runs {$named}."
+            . ' Older versions have critical security holes: update YOOtheme Pro.',
+    );
+})->with([
+    ['5.0.59', '5.0.59'],
+    ['', 'an unknown version'],
+    [null, 'an unknown version'],
+    [5, 'an unknown version'],
+]);

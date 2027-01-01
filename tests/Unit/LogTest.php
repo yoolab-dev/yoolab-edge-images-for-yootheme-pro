@@ -6,24 +6,6 @@ use YooEdge\Log;
 use YooEdge\Mode;
 use YooEdge\OriginFallback;
 
-/** Runs $test with a private marker dir and the PHP error log redirected to a temp file. */
-function edgeWithLog(callable $test): void
-{
-    $dir = sys_get_temp_dir() . '/edge-log-' . bin2hex(random_bytes(4));
-    mkdir($dir);
-    $log = $dir . '/php-error.log';
-    $previous = (string) ini_get('error_log');
-    ini_set('error_log', $log);
-
-    try {
-        $test($dir, $log);
-    } finally {
-        ini_set('error_log', $previous);
-        array_map('unlink', glob($dir . '/*') ?: []);
-        rmdir($dir);
-    }
-}
-
 it('writes one line per throttle window', function () {
     edgeWithLog(function (string $dir, string $log) {
         expect(Log::warnThrottled('e', ['a' => 1], 60, $dir))->toBeTrue()
@@ -53,4 +35,45 @@ it('does not log the plugin\'s own zone check', function () {
 it('keeps test-header responses out of shared caches', function () {
     expect(Mode::testResponseHeaders([]))->toBe([])
         ->and(Mode::testResponseHeaders([Mode::TEST_HEADER => '1']))->toBe(['Cache-Control' => 'private, no-store', 'Vary' => 'X-Edge-Images']);
+});
+
+it('writes one line of JSON with everything it was given', function () {
+    edgeWithLog(function (string $dir, string $log) {
+        Log::warn('e', ['path' => '/a/ü.png', 'n' => 3, 'level' => 'other']);
+        $line = (string) file_get_contents($log);
+
+        expect(substr_count($line, "\n"))->toBe(1)
+            ->and($line)->toContain('"path":"/a/')
+            ->and(json_decode((string) strstr($line, '{'), true))->toBe(['level' => 'WARN', 'plugin' => 'edge-images', 'event' => 'e', 'path' => '/a/ü.png', 'n' => 3]);
+    });
+});
+
+it('replaces a broken character instead of losing the field', function () {
+    edgeWithLog(function (string $dir, string $log) {
+        Log::warn('bad', ['path' => "/a\xffb.png", 'number' => NAN]);
+
+        expect(json_decode((string) strstr((string) file_get_contents($log), '{'), true))->toMatchArray(['path' => "/a\u{FFFD}b.png", 'number' => 0]);
+    });
+});
+
+it('counts each event for itself, and starts again when the window is over', function () {
+    edgeWithLog(function (string $dir) {
+        expect(Log::warnThrottled('a', [], 60, $dir . '/'))->toBeTrue()
+            ->and(Log::warnThrottled('b', [], 60, $dir))->toBeTrue();
+        $markers = glob($dir . '/edge-images-*.log-marker') ?: [];
+        expect($markers)->toHaveCount(2);
+
+        foreach ([[59, false], [60, true]] as [$age, $again]) {
+            array_map(fn(string $f) => touch($f, time() - $age), $markers);
+            clearstatcache();
+            expect(Log::warnThrottled('a', [], 60, $dir))->toBe($again);
+        }
+    });
+});
+
+it('cuts at the limit and shows that it cut', function () {
+    expect(Log::clip('abcde', 5))->toBe('abcde')
+        ->and(Log::clip('abcdef', 5))->toBe('abcde…')
+        ->and(Log::clip(str_repeat('a', 200)))->toBe(str_repeat('a', 200))
+        ->and(Log::clip(str_repeat('a', 201)))->toBe(str_repeat('a', 200) . '…');
 });

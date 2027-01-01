@@ -9,7 +9,7 @@
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-edge-images-for-yootheme-pro
- * Requires at least: 6.7
+ * Requires at least: 7.2
  * Requires PHP: 8.4
  * Update URI: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro
  */
@@ -139,9 +139,8 @@ add_action('after_setup_theme', static function () use ($edge_images_failed): vo
                 'redirection' => 0,
                 'user-agent' => $headers['User-Agent'] ?? Http::USER_AGENT,
                 'headers' => array_diff_key($headers, ['User-Agent' => true]),
-                'body' => $body === '' ? null : $body,
                 'limit_response_size' => Http::MAX_BODY,
-            ]);
+            ] + ($body === '' ? [] : ['body' => $body]));
 
             if (is_wp_error($response)) {
                 return ['status' => 0, 'type' => '', 'body' => '', 'error' => $response->get_error_message()];
@@ -151,7 +150,7 @@ add_action('after_setup_theme', static function () use ($edge_images_failed): vo
 
             return [
                 'status' => (int) wp_remote_retrieve_response_code($response),
-                'type' => is_array($type) ? implode(', ', $type) : $type,
+                'type' => is_array($type) ? implode(', ', array_map(Typed::string(...), $type)) : $type,
                 'body' => wp_remote_retrieve_body($response),
                 'error' => '',
             ];

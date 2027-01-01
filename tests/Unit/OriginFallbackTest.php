@@ -23,3 +23,31 @@ it('ignores anything that is not a safe same-site image path', function (string 
     'not an image' => ['/cdn-cgi/image/w=1/wp-config.php'],
     'backslash' => ['/cdn-cgi/image/w=1/a\\b.jpg'],
 ]);
+
+it('takes the path after the options only, whatever stands in front of it', function () {
+    expect(OriginFallback::target('/cdn-cgi/image/w=1///a.webp'))->toBe('/a.webp')
+        ->and(OriginFallback::target('/cdn-cgi/image/w=1'))->toBeNull()
+        ->and(OriginFallback::target('/cdn-cgi/image//b/a.gif'))->toBe('/b/a.gif')
+        ->and(OriginFallback::target('/cdn-cgi/image/w=1/.hidden/a.avif'))->toBe('/.hidden/a.avif')
+        ->and(OriginFallback::target('/cdn-cgi/image/w=1/./a.jpg'))->toBeNull()
+        ->and(OriginFallback::target('/x/cdn-cgi/image/w=1/a.jpg'))->toBeNull();
+});
+
+it('logs which picture fell back and what to do, once per minute', function () {
+    edgeWithLog(function (string $dir, string $log) {
+        $marker = fn(): string => (string) (glob($dir . '/*.log-marker') ?: [''])[0];
+        $lines = fn(): array => array_map(fn(string $l): array => json_decode((string) strstr($l, '{'), true), (array) file($log, FILE_IGNORE_NEW_LINES));
+
+        expect(OriginFallback::log('/' . str_repeat('a', 300), [], $dir))->toBeTrue()
+            ->and($lines())->toBe([[
+                'level' => 'WARN', 'plugin' => 'edge-images', 'event' => 'origin_fallback',
+                'path' => '/' . str_repeat('a', 199) . '…', 'hint' => 'enable Image Transformations for this zone',
+            ]]);
+
+        touch($marker(), time() - 55);
+        expect(OriginFallback::log('/b.jpg', [], $dir))->toBeFalse();
+        touch($marker(), time() - 60);
+        clearstatcache();
+        expect(OriginFallback::log('/c.jpg', [], $dir))->toBeTrue();
+    });
+});

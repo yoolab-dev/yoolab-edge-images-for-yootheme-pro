@@ -30,6 +30,7 @@ final class EdgeImages extends CMSPlugin implements SubscriberInterface
     /** The request carries the header of Test mode: its page differs from what other visitors get. */
     private bool $test = false;
 
+    /** @return array<string, string> */
     public static function getSubscribedEvents(): array
     {
         return [
