@@ -33,7 +33,9 @@ has() { [[ "$1" == *"$2"* ]]; }
 lacks() { [[ "$1" != *"$2"* ]]; }
 finish() { echo "$1: $passed passed, $([[ $failed == 0 ]] && echo "none failed" || echo "with failures")"; exit "$failed"; }
 
-page_url() { [[ "$1" == wordpress* ]] && echo "${base[$1]}/images-lab/" || echo "${base[$1]}/component/content/article/images-lab?catid=2"; }
+page_url() { # <site> [page]: the test page, or another one of pages.py
+    [[ "$1" == wordpress* ]] && echo "${base[$1]}/${2:-images-lab}/" || echo "${base[$1]}/component/content/article/${2:-images-lab}?catid=2"
+}
 get() { curl -sL -g --max-time 60 -w '\nstatus=%{http_code}' "$@"; }
 count() { { grep -oE "$1" <<<"$2" || true; } | wc -l; }
 # Whose addresses the page's images have: edge (Cloudflare), cache (one stable address each), native (YOOtheme's own) or mixed.

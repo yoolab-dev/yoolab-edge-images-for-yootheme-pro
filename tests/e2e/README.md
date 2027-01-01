@@ -40,13 +40,15 @@ deprecations and notices: the official images hide them.
 | `browser.sh <site> settings` | An administrator: our setting in the customizer has the name that stands beside it, and so has each option of the Joomla plugin |
 | `faults.sh <site>` | Makes functions throw, then removes each PHP file and cuts it in half: images must keep YOOtheme's addresses |
 | `upgrade.sh` | The published release; this build, refused while the CMS says it is one patch below the plugin's minimum, then installed over it; then a made-up later one through each CMS's own updater; a changed zip is refused. The sites on PHP 8.4 only |
+| `works.py <site> prepare\|address` | The two pages of a load test: makes them with the setting on "cache", and prints their addresses |
 
 The browser scripts use `playwright-cli` in a session of their own.
 A run in which Chrome lost a file of the lab to a change in this machine's network (`net::ERR_NETWORK_CHANGED`: a Docker
 container started or stopped) is void: `run.sh` says so and starts the browser part again, three times at most. No other failure
 is repeated.
 
-There is no load test of our own here: the one of the skill `yootheme-plugin-repo` measures the test page with the plugin off and on.
+There is no load test of our own here: the one of the skill `yootheme-plugin-repo` measures the pages of `works.py` with the
+plugin off and on.
 
 Not covered: Cloudflare itself (`poc/cloudflare/`, `dev/r2-live-test.sh`), R2 mode (`dev/r2-local-test.sh`), a multisite network,
 Safari on a Mac or iPhone, a real screen reader (the name of a field is read from the page).
