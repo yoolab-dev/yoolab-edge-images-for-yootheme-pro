@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Brazilian Portuguese, Spanish and German.** The setting *Edge Images* in YOOtheme's customizer, with the zone check, the
+  usage count and the state of R2, the plugin's options on Joomla, the notices on WordPress and the installer's messages now
+  follow the administrator's language. Other kinds of Portuguese, Spanish and German use the same texts where the plugin reads
+  them itself; every other language stays in English, and so does the log. Numbers follow the language too. Visitors' pages do
+  not change and read no language file.
+
+### Changed
+
+- The choice *On* is now called *On (Cloudflare Image Transformations)*, so it can be translated whole. Its stored value is the
+  same.
+
 ## [0.5.1] — 2027-01-01
 
 ### Changed

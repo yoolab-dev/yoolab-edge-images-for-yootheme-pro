@@ -1,0 +1,25 @@
+# Yoolab Edge Images for YOOtheme Pro: the texts that only WordPress shows. The others are in modules/yooedge/languages/.
+msgid ""
+msgstr ""
+"Project-Id-Version: Yoolab Edge Images for YOOtheme Pro\n"
+"PO-Revision-Date: 2027-01-01 00:00+0000\n"
+"Last-Translator: Yoolab <hello@yoolab.dev>\n"
+"Language-Team: Yoolab <hello@yoolab.dev>\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#. Description of the plugin
+#: yoolab-edge-images-for-yootheme-pro.php
+msgid "Serves YOOtheme Pro's resized images through Cloudflare Image Transformations instead of generating them on your server. Not affiliated with YOOtheme GmbH."
+msgstr "Liefert die verkleinerten Bilder von YOOtheme Pro über Cloudflare Image Transformations aus, statt sie auf Ihrem Server zu erzeugen. Nicht mit der YOOtheme GmbH verbunden."
+
+#: yoolab-edge-images-for-yootheme-pro.php
+msgid "Yoolab Edge Images for YOOtheme Pro: the older copy of this plugin, \"Edge Images for YOOtheme Pro\", is still active, so this copy waits. Deactivate and delete the older copy: your settings are kept."
+msgstr "Yoolab Edge Images for YOOtheme Pro: Die ältere Kopie dieses Plugins, „Edge Images for YOOtheme Pro“, ist noch aktiv, daher wartet diese Kopie. Deaktivieren und löschen Sie die ältere Kopie: Ihre Einstellungen bleiben erhalten."
+
+#: yoolab-edge-images-for-yootheme-pro.php
+msgid "Yoolab Edge Images for YOOtheme Pro could not start: images keep the addresses of YOOtheme Pro. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "Yoolab Edge Images for YOOtheme Pro konnte nicht starten: Die Bilder behalten die Adressen von YOOtheme Pro. Der Grund steht im PHP-Fehlerprotokoll; eine erneute Installation des Plugins behebt das Problem meist."

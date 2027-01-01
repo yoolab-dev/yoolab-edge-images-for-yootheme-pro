@@ -38,7 +38,7 @@ final class ZoneCheck
     public static function interpret(array $response): array
     {
         if ($response['error'] !== '') {
-            return ['ok' => false, 'reason' => "the site could not reach itself ({$response['error']})"];
+            return ['ok' => false, 'reason' => sprintf('the site could not reach itself (%s)', $response['error'])];
         }
 
         $status = $response['status'];
@@ -49,7 +49,7 @@ final class ZoneCheck
 
         return ['ok' => false, 'reason' => match (true) {
             $status >= 300 && $status < 400, $status === 404 => 'the request reached this server: turn on Image Transformations for the zone, or proxy the site through Cloudflare',
-            default => "unexpected answer (HTTP {$status})",
+            default => sprintf('unexpected answer (HTTP %d)', $status),
         }];
     }
 
@@ -83,15 +83,15 @@ final class ZoneCheck
      *
      * @param array{ok: bool|null, reason: string, at: int, fresh: bool} $status
      */
-    public static function describe(array $status): string
+    public static function describe(array $status, Texts $texts = new Texts('')): string
     {
         // YOOtheme renders field descriptions as HTML, and curl errors can quote remote data.
-        $reason = htmlspecialchars($status['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $reason = $texts->message($status['reason']);
 
-        return match ($status['ok']) {
-            true => "Zone check: OK — {$reason}.",
-            false => "Zone check: not working — {$reason}.",
-            default => "Zone check: {$reason}.",
-        };
+        return htmlspecialchars(match ($status['ok']) {
+            true => $texts->get('Zone check: OK — %s.', $reason),
+            false => $texts->get('Zone check: not working — %s.', $reason),
+            default => $texts->get('Zone check: %s.', $reason),
+        }, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

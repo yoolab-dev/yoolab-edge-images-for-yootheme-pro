@@ -42,3 +42,17 @@ namespace Joomla\CMS {
         }
     }
 }
+
+namespace Joomla\CMS\Language {
+    /** Joomla's translator in English: it reads the package's own file, as Joomla does before it calls the installer script. */
+    class Text
+    {
+        public static function sprintf(string $key, string|int ...$values): string
+        {
+            static $texts = null;
+            $texts ??= (array) parse_ini_file((glob(dirname(__DIR__, 2) . '/build/joomla/language/en-GB/*.sys.ini') ?: [''])[0], false, INI_SCANNER_RAW);
+
+            return sprintf($texts[$key] ?? $key, ...$values);
+        }
+    }
+}

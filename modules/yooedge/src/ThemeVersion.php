@@ -24,10 +24,12 @@ final class ThemeVersion
     }
 
     /** Plain text: escape it where it is printed. */
-    public static function message(mixed $version): string
+    public static function message(mixed $version, Texts $texts = new Texts('')): string
     {
-        return 'Yoolab Edge Images for YOOtheme Pro is inactive: it needs YOOtheme Pro ' . self::MINIMUM . ' or later, and this site runs '
-            . (is_string($version) && $version !== '' ? $version : 'an unknown version')
-            . '. Older versions have critical security holes: update YOOtheme Pro.';
+        return $texts->get(
+            'Yoolab Edge Images for YOOtheme Pro is inactive: it needs YOOtheme Pro %s or later, and this site runs %s. Older versions have critical security holes: update YOOtheme Pro.',
+            self::MINIMUM,
+            is_string($version) && $version !== '' ? $version : $texts->get('an unknown version'),
+        );
     }
 }

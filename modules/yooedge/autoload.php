@@ -18,7 +18,7 @@ spl_autoload_register(static function (string $class): void {
 // All of it or nothing: an update that stopped halfway leaves files out or cuts them short. The entry files catch this
 // and leave the images to YOOtheme.
 foreach ([
-    'CacheHeaders', 'CustomizerField', 'Guard', 'Http', 'Log', 'Mode', 'OriginFallback', 'ResolveListener', 'SourceGuard', 'ThemeVersion',
+    'CacheHeaders', 'CustomizerField', 'Guard', 'Http', 'Log', 'Mode', 'OriginFallback', 'ResolveListener', 'SourceGuard', 'Texts', 'ThemeVersion',
     'TransformUrl', 'Typed', 'Urls', 'UsageMeter', 'ZoneCheck', 'R2\\Check', 'R2\\Client', 'R2\\Index', 'R2\\Settings', 'R2\\SigV4', 'R2\\Uploader',
 ] as $name) {
     class_exists('YooEdge\\' . $name) || throw new RuntimeException("Missing file: {$name}.php");

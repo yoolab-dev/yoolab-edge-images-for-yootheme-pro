@@ -23,10 +23,11 @@ final class CustomizerField
     private const LABEL = 'Edge Images';
     /** Public site root URL, set by the CMS adapters (YOOtheme only keeps the base path). */
     public const SITE_URL_KEY = 'edgeimages.siteUrl';
+    /** The administrator's language, `pt_BR` on both CMSs (YOOtheme's own setting). */
+    private const LOCALE_KEY = 'locale.code';
     private const FIELDS = 'customizer.panels.advanced.fields';
     public const R2_STORAGE_KEY = 'edge_images.r2_check';
-    public const CACHE_NEEDS_PRETTY_URLS = 'Cache and R2 modes are inactive on this site: they need WordPress permalinks'
-        . ' or Joomla SEF URLs with URL rewriting.';
+    public const CACHE_NEEDS_PRETTY_URLS = 'Cache and R2 modes are inactive on this site: they need WordPress permalinks or Joomla SEF URLs with URL rewriting.';
 
     public function __construct(private Config $config) {}
 
@@ -44,13 +45,14 @@ final class CustomizerField
             return;
         }
 
-        $fields = self::insert(Typed::map($fields));
-        $field = self::field();
+        $texts = new Texts(Typed::string($this->config->get(self::LOCALE_KEY, '')));
+        $field = self::field($texts);
+        $fields = self::insert(Typed::map($fields), $texts);
         $version = $this->config->get(ThemeVersion::CONFIG_KEY);
 
         if (!ThemeVersion::supported($version)) {
             // The setting stays visible (and saved); the checks below would describe an inactive plugin.
-            $fields[self::NAME] = ['description' => htmlspecialchars(ThemeVersion::message($version), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')] + $field;
+            $fields[self::NAME] = ['description' => htmlspecialchars(ThemeVersion::message($version, $texts), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')] + $field;
             $this->config->set(self::FIELDS, $fields);
 
             return;
@@ -58,11 +60,11 @@ final class CustomizerField
 
         $r2 = $this->config->get(Mode::CONFIG_KEY) === Mode::R2;
         // R2 mode does not use Image Transformations: its own status replaces the zone check and quota.
-        $field['description'] .= ' ' . ($r2 ? $this->r2Status() : ZoneCheck::describe($this->zoneStatus())
-            . ' ' . UsageMeter::describe(UsageMeter::usage(ResolveListener::usageDir($this->config), time())));
+        $field['description'] .= ' ' . ($r2 ? $this->r2Status($texts) : ZoneCheck::describe($this->zoneStatus(), $texts)
+            . ' ' . UsageMeter::describe(UsageMeter::usage(ResolveListener::usageDir($this->config), time()), $texts));
 
         if (!$this->config->get(Mode::PRETTY_URLS_KEY)) {
-            $field['description'] .= ' ' . self::CACHE_NEEDS_PRETTY_URLS;
+            $field['description'] .= ' ' . self::e($texts->get(self::CACHE_NEEDS_PRETTY_URLS));
         }
         $fields[self::NAME] = $field;
         $this->config->set(self::FIELDS, $fields);
@@ -91,15 +93,17 @@ final class CustomizerField
     }
 
     /** Only when R2 mode is selected: the check writes a probe object (one Class A operation). */
-    private function r2Status(): string
+    private function r2Status(Texts $texts): string
     {
         $settings = Settings::current();
 
         if ($settings === null) {
-            return 'R2: not available on this site.';
+            return self::e($texts->get('R2: not available on this site.'));
         }
         if (!$settings->usable()) {
-            return 'R2: ' . self::r2Describe(['ok' => false, 'reason' => 'missing or invalid: ' . implode(', ', $settings->problems()), 'at' => 0], 0);
+            $problems = array_map($texts->message(...), $settings->problems());
+
+            return 'R2: ' . self::r2Describe(['ok' => false, 'reason' => $texts->get('missing or invalid: %s', implode(', ', $problems)), 'at' => 0], 0, $texts);
         }
 
         $storage = app(Storage::class);
@@ -119,16 +123,16 @@ final class CustomizerField
 
         $index = Index::forSettings(ResolveListener::usageDir($this->config), $settings);
 
-        return 'R2: ' . self::r2Describe($cached, $index->count());
+        return 'R2: ' . self::r2Describe($cached, $index->count(), $texts);
     }
 
     /** @param array{ok: bool, reason: string, at: int} $status */
-    public static function r2Describe(array $status, int $uploaded): string
+    public static function r2Describe(array $status, int $uploaded, Texts $texts = new Texts('')): string
     {
+        $reason = $texts->message($status['reason']);
         $text = $status['ok']
-            ? $status['reason'] . '. ' . number_format($uploaded) . ' variants uploaded so far; new ones are copied after their first view.'
-            : 'not working, images stay on this server (' . $status['reason'] . '). Set EDGE_IMAGES_R2_* in wp-config.php,'
-                . ' the environment, or the Joomla plugin options.';
+            ? $texts->get('%s. %s variants uploaded so far; new ones are copied after their first view.', $reason, $texts->number($uploaded))
+            : $texts->get('not working, images stay on this server (%s). Set EDGE_IMAGES_R2_* in wp-config.php, the environment, or the Joomla plugin options.', $reason);
 
         return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
@@ -151,7 +155,7 @@ final class CustomizerField
      * @param array<string, mixed> $fields
      * @return array<string, mixed>
      */
-    public static function insert(array $fields): array
+    public static function insert(array $fields, Texts $texts = new Texts('')): array
     {
         $out = [];
 
@@ -161,11 +165,11 @@ final class CustomizerField
             }
 
             if ($name === 'image_urls') {
-                $out[self::NAME] = self::field();
+                $out[self::NAME] = self::field($texts);
             }
         }
 
-        return $out + [self::NAME => self::field()];
+        return $out + [self::NAME => self::field($texts)];
     }
 
     /**
@@ -181,26 +185,28 @@ final class CustomizerField
     }
 
     /** @return array{label: string, attrs: array<string, string>, description: string, type: string, options: array<string, string>} */
-    public static function field(): array
+    public static function field(Texts $texts = new Texts('')): array
     {
         return [
             'label' => self::LABEL,
             // YOOtheme names a text field, not a select: a screen reader would say "combo box" and not which one.
             'attrs' => ['aria-label' => self::LABEL],
-            'description' => 'Test/On serve resized images through Cloudflare Image Transformations instead of'
-                . ' generating them on this server; enable Transformations for the zone in Cloudflare first.'
-                . ' Test only changes requests that send the X-Edge-Images header.'
-                . ' Cache keeps YOOtheme\'s images but gives each one a stable URL that any CDN or page cache'
-                . ' can keep for a year. R2 also copies each variant to your Cloudflare R2 bucket and serves'
-                . ' it from the bucket\'s domain.',
+            'description' => self::e($texts->get('Test/On serve resized images through Cloudflare Image Transformations instead of generating them on this server; enable Transformations for the zone in Cloudflare first. Test only changes requests that send the X-Edge-Images header. Cache keeps YOOtheme\'s images but gives each one a stable URL that any CDN or page cache can keep for a year. R2 also copies each variant to your Cloudflare R2 bucket and serves it from the bucket\'s domain.')),
             'type' => 'select',
             'options' => [
-                'Off' => Mode::OFF,
-                'Test (X-Edge-Images header only)' => Mode::TEST,
-                'On' => Mode::ON,
-                'Cache (stable, long-lived image URLs)' => Mode::CACHE,
-                'R2 (cache mode + copy variants to a Cloudflare R2 bucket)' => Mode::R2,
+                $texts->get('Off') => Mode::OFF,
+                $texts->get('Test (X-Edge-Images header only)') => Mode::TEST,
+                // Not just "On": that is YOOtheme's own word, which it leaves in English in some languages.
+                $texts->get('On (Cloudflare Image Transformations)') => Mode::ON,
+                $texts->get('Cache (stable, long-lived image URLs)') => Mode::CACHE,
+                $texts->get('R2 (cache mode + copy variants to a Cloudflare R2 bucket)') => Mode::R2,
             ],
         ];
+    }
+
+    /** YOOtheme renders a field's description as HTML. */
+    private static function e(string $text): string
+    {
+        return htmlspecialchars($text, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
