@@ -11,6 +11,7 @@ defined('_JEXEC') or exit;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
+use Joomla\CMS\Language\Text;
 
 return new class () implements InstallerScriptInterface {
     /**
@@ -40,9 +41,12 @@ return new class () implements InstallerScriptInterface {
             return true;
         }
 
+        // Joomla's console looks for these texts beside the package's folder, not in it, and would show their keys.
+        Factory::getApplication()->getLanguage()->load('plg_system_edgeimages.sys', __DIR__);
+
         $problems = [];
         if (PHP_VERSION_ID < 80400) {
-            $problems[] = 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')';
+            $problems[] = Text::sprintf('PLG_SYSTEM_EDGEIMAGES_NEEDS_VERSION', 'PHP', '8.4', PHP_VERSION);
         }
         $joomla = $this->lacks(JVERSION);
         if ($joomla !== null) {
@@ -53,7 +57,7 @@ return new class () implements InstallerScriptInterface {
         }
 
         Factory::getApplication()->enqueueMessage(
-            htmlspecialchars('Yoolab Edge Images for YOOtheme Pro needs ' . implode(' and ', $problems) . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars(Text::sprintf('PLG_SYSTEM_EDGEIMAGES_NEEDS', count($problems) === 2 ? Text::sprintf('PLG_SYSTEM_EDGEIMAGES_NEEDS_BOTH', ...$problems) : $problems[0]), ENT_QUOTES, 'UTF-8'),
             'error',
         );
 
@@ -71,7 +75,7 @@ return new class () implements InstallerScriptInterface {
         $oldest = min(array_keys(self::JOOMLA));
         $minimum = self::JOOMLA[$line] ?? ($line < $oldest ? self::JOOMLA[$oldest] : null);
 
-        return $minimum !== null && version_compare($joomla, $minimum, '<') ? 'Joomla ' . $minimum . ' or newer (this site runs ' . $joomla . ')' : null;
+        return $minimum !== null && version_compare($joomla, $minimum, '<') ? Text::sprintf('PLG_SYSTEM_EDGEIMAGES_NEEDS_VERSION', 'Joomla', $minimum, $joomla) : null;
     }
 
     public function postflight(string $type, InstallerAdapter $adapter): bool

@@ -55,6 +55,17 @@ function esc_html(string $text): string
     return htmlspecialchars($text, ENT_QUOTES);
 }
 
+/** WordPress in the language of the test: no .mo file is read. */
+function esc_html__(string $text, string $domain): string
+{
+    return esc_html($text);
+}
+
+function get_user_locale(): string
+{
+    return $GLOBALS['wp_entry']['locale'] ?? 'en_US';
+}
+
 function home_url(string $path = ''): string
 {
     return 'https://site.example' . $path;

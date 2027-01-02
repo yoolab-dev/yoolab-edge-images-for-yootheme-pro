@@ -5,7 +5,7 @@
     <authorEmail>hello@yoolab.dev</authorEmail>
     <authorUrl>https://yoolab.dev</authorUrl>
     <version>{{VERSION}}</version>
-    <description>Serves YOOtheme Pro's resized images through Cloudflare Image Transformations instead of generating them on your server. Configure it in the YOOtheme customizer: Settings, Advanced, Edge Images. Not affiliated with YOOtheme GmbH.</description>
+    <description>PLG_SYSTEM_EDGEIMAGES_XML_DESCRIPTION</description>
     <creationDate>{{DATE}}</creationDate>
     <copyright>(C) 2026 Yoolab</copyright>
     <license>MIT</license>
@@ -15,17 +15,18 @@
         <folder plugin="edgeimages">services</folder>
         <folder>src</folder>
         <folder>modules</folder>
+        <folder>language</folder>
         <folder>vendor</folder>
     </files>
     <config>
         <fields name="params">
-            <fieldset name="r2" label="R2 storage (optional)" description="Copies YOOtheme's generated image variants to a Cloudflare R2 bucket. Environment variables EDGE_IMAGES_R2_* take precedence over these fields.">
-                <field name="r2_accountId" type="text" label="Cloudflare account ID" filter="string" />
-                <field name="r2_accessKeyId" type="text" label="R2 access key ID" filter="string" autocomplete="off" />
-                <field name="r2_secretAccessKey" type="password" label="R2 secret access key" filter="raw" autocomplete="new-password" />
-                <field name="r2_bucket" type="text" label="Bucket name" filter="string" />
-                <field name="r2_publicUrl" type="url" label="Public URL (custom domain)" filter="url" validate="url" schemes="https" />
-                <field name="r2_prefix" type="text" label="Key prefix" default="yootheme-cache" filter="string" />
+            <fieldset name="r2" label="PLG_SYSTEM_EDGEIMAGES_R2_TAB_LABEL" description="PLG_SYSTEM_EDGEIMAGES_R2_TAB_DESC">
+                <field name="r2_accountId" type="text" label="PLG_SYSTEM_EDGEIMAGES_R2_ACCOUNTID_LABEL" filter="string" />
+                <field name="r2_accessKeyId" type="text" label="PLG_SYSTEM_EDGEIMAGES_R2_ACCESSKEYID_LABEL" filter="string" autocomplete="off" />
+                <field name="r2_secretAccessKey" type="password" label="PLG_SYSTEM_EDGEIMAGES_R2_SECRETACCESSKEY_LABEL" filter="raw" autocomplete="new-password" />
+                <field name="r2_bucket" type="text" label="PLG_SYSTEM_EDGEIMAGES_R2_BUCKET_LABEL" filter="string" />
+                <field name="r2_publicUrl" type="url" label="PLG_SYSTEM_EDGEIMAGES_R2_PUBLICURL_LABEL" filter="url" validate="url" schemes="https" />
+                <field name="r2_prefix" type="text" label="PLG_SYSTEM_EDGEIMAGES_R2_PREFIX_LABEL" default="yootheme-cache" filter="string" />
             </fieldset>
         </fields>
     </config>

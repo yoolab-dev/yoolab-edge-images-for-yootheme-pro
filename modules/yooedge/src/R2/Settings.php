@@ -8,7 +8,7 @@ namespace YooEdge\R2;
  * R2 connection settings. Never stored in the YOOtheme theme config (saved whole on every
  * customizer save and exported with it): WordPress reads constants (wp-config.php) or environment
  * variables, Joomla also the system plugin's parameters. The secret never leaves this object
- * except to sign requests; describe() and every error omit it.
+ * except to sign requests; every message omits it.
  */
 final class Settings
 {
@@ -82,7 +82,7 @@ final class Settings
         $p = [];
 
         if (preg_match('/^[0-9a-f]{32}$/', $this->accountId) !== 1) {
-            $p[] = self::NAMES['accountId'] . ' (32 hexadecimal characters)';
+            $p[] = sprintf('%s (32 hexadecimal characters)', self::NAMES['accountId']);
         }
         if ($this->accessKeyId === '') {
             $p[] = self::NAMES['accessKeyId'];
@@ -91,13 +91,13 @@ final class Settings
             $p[] = self::NAMES['secretAccessKey'];
         }
         if (preg_match('/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/', $this->bucket) !== 1) {
-            $p[] = self::NAMES['bucket'] . ' (3-63 lowercase letters, digits, hyphens)';
+            $p[] = sprintf('%s (3-63 lowercase letters, digits, hyphens)', self::NAMES['bucket']);
         }
         if (preg_match('#^https://[a-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$#', $this->publicUrl) !== 1) {
-            $p[] = self::NAMES['publicUrl'] . ' (https:// custom domain of the bucket)';
+            $p[] = sprintf('%s (https:// custom domain of the bucket)', self::NAMES['publicUrl']);
         }
         if (preg_match('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#', $this->prefix) !== 1 || str_contains($this->prefix, '..')) {
-            $p[] = self::NAMES['prefix'] . ' (letters, digits, . _ - and /)';
+            $p[] = sprintf('%s (letters, digits, . _ - and /)', self::NAMES['prefix']);
         }
 
         return $p;
@@ -117,12 +117,6 @@ final class Settings
     public function secret(): string
     {
         return $this->secretAccessKey;
-    }
-
-    /** Status line for the customizer: bucket and public URL only. */
-    public function describe(): string
-    {
-        return "bucket {$this->bucket}, served from {$this->publicUrl}/{$this->prefix}/";
     }
 
     /** Keeps the secret out of var_dump()/print_r() output. */

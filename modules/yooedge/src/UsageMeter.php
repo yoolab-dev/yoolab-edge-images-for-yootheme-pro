@@ -126,20 +126,23 @@ final class UsageMeter
      *
      * @param array{count: int, capped: bool, month: string} $usage
      */
-    public static function describe(array $usage): string
+    public static function describe(array $usage, Texts $texts = new Texts('')): string
     {
-        $count = number_format($usage['count']);
-        $text = "Usage {$usage['month']} (UTC): up to {$count}" . ($usage['capped'] ? '+' : '')
-            . ' unique transformations on pages rendered this month (Cloudflare Free plan: '
-            . number_format(self::FREE_PLAN) . '/month; format and quality do not count).';
+        $text = $texts->get(
+            'Usage %s (UTC): up to %s unique transformations on pages rendered this month (Cloudflare Free plan: %s/month; format and quality do not count).',
+            $usage['month'],
+            $texts->number($usage['count']) . ($usage['capped'] ? '+' : ''),
+            $texts->number(self::FREE_PLAN),
+        );
 
         if ($usage['count'] >= self::FREE_PLAN) {
-            $text .= ' Over the free allowance: new sizes fall back to the original image unless the zone has Images Paid.';
+            $text .= ' ' . $texts->get('Over the free allowance: new sizes fall back to the original image unless the zone has Images Paid.');
         } elseif ($usage['count'] >= (int) (self::FREE_PLAN * 0.8)) {
-            $text .= ' Close to the free allowance.';
+            $text .= ' ' . $texts->get('Close to the free allowance.');
         }
 
-        return $text;
+        // YOOtheme renders field descriptions as HTML.
+        return htmlspecialchars($text, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     public static function file(string $dir, int $now): string

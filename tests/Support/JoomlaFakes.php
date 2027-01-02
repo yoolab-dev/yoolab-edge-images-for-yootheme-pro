@@ -31,6 +31,9 @@ namespace Joomla\CMS {
         /** @var list<array{string, string}> */
         public static array $messages = [];
 
+        /** @var list<array{string, string}> the language files the script asked for, and where */
+        public static array $loaded = [];
+
         public static function getApplication(): object
         {
             return new class {
@@ -38,7 +41,33 @@ namespace Joomla\CMS {
                 {
                     Factory::$messages[] = [$message, $type];
                 }
+
+                public function getLanguage(): object
+                {
+                    return new class {
+                        public function load(string $extension, string $base): bool
+                        {
+                            Factory::$loaded[] = [$extension, $base];
+
+                            return true;
+                        }
+                    };
+                }
             };
+        }
+    }
+}
+
+namespace Joomla\CMS\Language {
+    /** Joomla's translator in English: it reads the package's own file, as Joomla does before it calls the installer script. */
+    class Text
+    {
+        public static function sprintf(string $key, string|int ...$values): string
+        {
+            static $texts = null;
+            $texts ??= (array) parse_ini_file((glob(dirname(__DIR__, 2) . '/build/joomla/language/en-GB/*.sys.ini') ?: [''])[0], false, INI_SCANNER_RAW);
+
+            return sprintf($texts[$key] ?? $key, ...$values);
         }
     }
 }

@@ -9,6 +9,7 @@
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-edge-images-for-yootheme-pro
+ * Domain Path: /languages
  * Requires at least: 7.2
  * Requires PHP: 8.4
  * Update URI: https://github.com/yoolab-dev/yoolab-edge-images-for-yootheme-pro
@@ -21,12 +22,22 @@ use YooEdge\Http;
 use YooEdge\Mode;
 use YooEdge\OriginFallback;
 use YooEdge\R2\Settings as R2Settings;
+use YooEdge\Texts;
 use YooEdge\ThemeVersion;
 use YooEdge\Typed;
 use YOOtheme\Application;
 use YOOtheme\Config;
 
 use function YOOtheme\app;
+
+// WordPress reads the .mo file of the exact language only: German (formal), Mexican Spanish and the like get ours.
+add_filter('load_textdomain_mofile', static function ($file, $domain) {
+    if ($domain !== 'yoolab-edge-images-for-yootheme-pro' || !is_string($file) || is_file($file) || preg_match('/-(de|es|pt)_\w+\.mo$/D', $file, $language) !== 1) {
+        return $file;
+    }
+
+    return __DIR__ . '/languages/yoolab-edge-images-for-yootheme-pro-' . ['de' => 'de_DE', 'es' => 'es_ES', 'pt' => 'pt_BR'][$language[1]] . '.mo';
+}, 10, 2);
 
 // First and on its own, so a release that breaks can still be replaced from the dashboard. Not in a WordPress.org build.
 if (is_file(__DIR__ . '/modules/yooedge-wordpress/src/Updates.php')) {
@@ -50,7 +61,7 @@ if (
         if (current_user_can('activate_plugins')) {
             printf(
                 '<div class="notice notice-warning"><p>%s</p></div>',
-                esc_html('Yoolab Edge Images for YOOtheme Pro: the older copy of this plugin, "Edge Images for YOOtheme Pro", is still active, so this copy waits. Deactivate and delete the older copy: your settings are kept.'),
+                esc_html__('Yoolab Edge Images for YOOtheme Pro: the older copy of this plugin, "Edge Images for YOOtheme Pro", is still active, so this copy waits. Deactivate and delete the older copy: your settings are kept.', 'yoolab-edge-images-for-yootheme-pro'),
             );
         }
     });
@@ -67,7 +78,7 @@ $edge_images_failed = static function (string $where, \Throwable $e): void {
         if (current_user_can('activate_plugins')) {
             printf(
                 '<div class="notice notice-error"><p>%s</p></div>',
-                esc_html('Yoolab Edge Images for YOOtheme Pro could not start: images keep the addresses of YOOtheme Pro. The PHP error log has the reason; installing the plugin again usually repairs it.'),
+                esc_html__('Yoolab Edge Images for YOOtheme Pro could not start: images keep the addresses of YOOtheme Pro. The PHP error log has the reason; installing the plugin again usually repairs it.', 'yoolab-edge-images-for-yootheme-pro'),
             );
         }
     });
@@ -126,7 +137,7 @@ add_action('after_setup_theme', static function () use ($edge_images_failed): vo
         if (!ThemeVersion::supported($version)) {
             add_action('admin_notices', static function () use ($version): void {
                 if (current_user_can('update_themes')) {
-                    printf('<div class="notice notice-error"><p>%s</p></div>', esc_html(ThemeVersion::message($version)));
+                    printf('<div class="notice notice-error"><p>%s</p></div>', esc_html(ThemeVersion::message($version, new Texts(get_user_locale()))));
                 }
             });
         }

@@ -10,7 +10,7 @@ require_once dirname(__DIR__) . '/Support/JoomlaFakes.php';
 /** Which sites the Joomla installer lets in, and which the update file reaches: the two must name the same lines. */
 beforeEach(function () {
     $this->script = require dirname(__DIR__, 2) . '/build/joomla/script.php';
-    Factory::$messages = [];
+    Factory::$messages = Factory::$loaded = [];
     // Joomla's own test: the pattern must match the start of the site's version (Updater\Adapter\ExtensionAdapter).
     $this->offered = function (string $joomla): bool {
         preg_match('/<targetplatform name="joomla" version="([^"]+)"/', (string) file_get_contents(dirname(__DIR__, 2) . '/bin/build.sh'), $feed);
@@ -35,6 +35,11 @@ it('installs nothing on a refused site, and tells the administrator why', functi
     expect($this->script->preflight($type, new InstallerAdapter()))->toBeFalse();
     expect(Factory::$messages)->toBe([['Yoolab Edge Images for YOOtheme Pro needs Joomla 5.4.12 or newer (this site runs ' . JVERSION . '). Nothing was installed.', 'error']]);
 })->with(['install', 'update', 'discover_install']);
+
+it('loads its texts from the package itself: the console of Joomla looks beside it and would show their keys', function () {
+    $this->script->preflight('install', new InstallerAdapter());
+    expect(Factory::$loaded)->toBe([['plg_system_edgeimages.sys', dirname(__DIR__, 2) . '/build/joomla']]);
+});
 
 it('never stands in the way of an uninstall', function () {
     expect($this->script->lacks(JVERSION))->not->toBeNull(); // this site would be refused
